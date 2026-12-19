@@ -1,5 +1,8 @@
+// DO NOT EDIT — auto-generated
+
 import type { CallSupervisionMode, CallTransferKind } from "../../common/call.js";
 import type { Handle } from "../../common/handle.js";
+import type { Hostname } from "../../common/hostname.js";
 
 export type PhoneCommandPayloadType =
   | "HoldParticipant"
@@ -138,4 +141,5 @@ export type PhoneCommandPayload =
 
 export type PhoneCommand = {
   request_id: string;
+  gateway: Hostname;
 } & PhoneCommandPayload;

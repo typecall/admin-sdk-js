@@ -1,3 +1,5 @@
+// DO NOT EDIT — auto-generated
+
 import type { ConversationUserRole } from "../../common/conversation.js";
 import type { EntityDeleted } from "../../common/entity.js";
 
@@ -12,8 +14,8 @@ export interface ChannelUser {
   deleted_at?: string | null;
 }
 
-export type ChannelUserEventType = "Upserted" | "Deleted";
-
 export type ChannelUserEvent =
   | { event_type: "Upserted"; payload: ChannelUser }
   | { event_type: "Deleted"; payload: EntityDeleted };
+
+export type ChannelUserEventType = "Upserted" | "Deleted";

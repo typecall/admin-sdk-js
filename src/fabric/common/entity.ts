@@ -1,3 +1,5 @@
+// DO NOT EDIT — auto-generated
+
 export type EntityType =
   | "All"
   | "Account"
@@ -32,7 +34,12 @@ export type EntityType =
   | "WorkspaceSubscription"
   | "WorkspaceTag"
   | "WorkspaceUser"
-  | "WorkspaceVoice";
+  | "WorkspaceVoice"
+  | "WorkspaceAutomation"
+  | "WorkspaceAgent"
+  | "WorkspaceAgentWorker"
+  | "WorkspaceChannelAgent"
+  | "WorkspaceNotification";
 
 export interface EntityDeleted {
   id: string;

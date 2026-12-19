@@ -1,3 +1,5 @@
+// DO NOT EDIT — auto-generated
+
 import type { EntityDeleted } from "../../common/entity.js";
 import type { Field } from "../../common/field.js";
 import type { Handle } from "../../common/handle.js";
@@ -35,14 +37,10 @@ export interface ContactAccessRevoked {
   revoked_by?: Handle | null;
 }
 
-export type ContactEventType =
-  | "Upserted"
-  | "Deleted"
-  | "AccessGranted"
-  | "AccessRevoked";
-
 export type ContactEvent =
   | { event_type: "Upserted"; payload: Contact }
   | { event_type: "Deleted"; payload: EntityDeleted }
   | { event_type: "AccessGranted"; payload: ContactAccessGranted }
   | { event_type: "AccessRevoked"; payload: ContactAccessRevoked };
+
+export type ContactEventType = "Upserted" | "Deleted" | "AccessGranted" | "AccessRevoked";

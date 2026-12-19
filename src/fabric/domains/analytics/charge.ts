@@ -1,3 +1,5 @@
+// DO NOT EDIT — auto-generated
+
 import type { Money } from "../../common/money.js";
 
 export type ChargeCategory = "IncomingCall" | "OutgoingCall";

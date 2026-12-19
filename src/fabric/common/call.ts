@@ -1,8 +1,6 @@
-export type CallStatus =
-  | "Connecting"
-  | "Ringing"
-  | "InProgress"
-  | "Completed";
+// DO NOT EDIT — auto-generated
+
+export type CallStatus = "Connecting" | "Ringing" | "InProgress" | "Completed";
 
 export type CallOutcome =
   | "Answered"

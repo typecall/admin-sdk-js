@@ -1,15 +1,14 @@
+// DO NOT EDIT — auto-generated
+
 import type { EntityDeleted } from "../../common/entity.js";
 import type { Gender } from "../../common/gender.js";
 import type { Handle } from "../../common/handle.js";
+import type { Hostname } from "../../common/hostname.js";
 import type { LanguageCode } from "../../common/language.js";
 
-export type AgentRole =
-  | "Analyst"
-  | "Operator"
-  | "Receptionist"
-  | (string & {});
+export type AgentRole = "Analyst" | "Operator" | "Receptionist";
 
-export type AgentTool = Record<string, unknown>;
+export interface AgentTool {}
 
 export interface Agent {
   id: string;
@@ -19,7 +18,7 @@ export interface Agent {
   is_active: boolean;
   avatar_path?: string | null;
   avatar_hash?: string | null;
-  language_codes: (LanguageCode | string)[];
+  language_codes: LanguageCode[];
   gender?: Gender | null;
   instructions: string;
   tools: AgentTool[];
@@ -28,8 +27,24 @@ export interface Agent {
   deleted_at?: string | null;
 }
 
-export interface AgentInternal extends Agent {
-  access_token: string;
+export type AgentEvent =
+  | { event_type: "Upserted"; payload: Agent }
+  | { event_type: "Deleted"; payload: EntityDeleted }
+  | { event_type: "ReplyOpportunityDetected"; payload: AgentReplyOpportunity };
+
+export type AgentEventType = "Upserted" | "Deleted" | "ReplyOpportunityDetected";
+
+export interface AgentWorker {
+  id: string;
+  workspace_id: string;
+  agent_id: string;
+  host: Hostname;
+  password: string;
+  sbc_primary: Hostname;
+  sbc_secondary: Hostname;
+  created_at: string;
+  updated_at: string;
+  deleted_at?: string | null;
 }
 
 export interface AgentReplyOpportunity {
@@ -40,18 +55,3 @@ export interface AgentReplyOpportunity {
   thread_handle?: Handle | null;
   communication_id: string;
 }
-
-export type AgentEventType =
-  | "Upserted"
-  | "UpsertedInternal"
-  | "Deleted"
-  | "ReplyOpportunityDetected";
-
-export type AgentEvent =
-  | { event_type: "Upserted"; payload: Agent }
-  | { event_type: "UpsertedInternal"; payload: AgentInternal }
-  | { event_type: "Deleted"; payload: EntityDeleted }
-  | {
-      event_type: "ReplyOpportunityDetected";
-      payload: AgentReplyOpportunity;
-    };

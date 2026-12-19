@@ -1,3 +1,5 @@
+// DO NOT EDIT — auto-generated
+
 import type { EntityDeleted } from "../../common/entity.js";
 
 export interface Company {
@@ -11,8 +13,8 @@ export interface Company {
   deleted_at?: string | null;
 }
 
-export type CompanyEventType = "Upserted" | "Deleted";
-
 export type CompanyEvent =
   | { event_type: "Upserted"; payload: Company }
   | { event_type: "Deleted"; payload: EntityDeleted };
+
+export type CompanyEventType = "Upserted" | "Deleted";

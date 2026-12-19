@@ -1,3 +1,5 @@
+// DO NOT EDIT — auto-generated
+
 import type { ConversationUserRole } from "../../common/conversation.js";
 import type { EntityDeleted } from "../../common/entity.js";
 
@@ -12,8 +14,8 @@ export interface ChatUser {
   deleted_at?: string | null;
 }
 
-export type ChatUserEventType = "Upserted" | "Deleted";
-
 export type ChatUserEvent =
   | { event_type: "Upserted"; payload: ChatUser }
   | { event_type: "Deleted"; payload: EntityDeleted };
+
+export type ChatUserEventType = "Upserted" | "Deleted";

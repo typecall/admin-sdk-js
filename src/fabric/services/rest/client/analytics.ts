@@ -1,5 +1,5 @@
 import type { CallEvent, CallLog } from "../../../domains/analytics/call.js";
-import type { UtteranceLite } from "../../../domains/analytics/utterance.js";
+import type { Utterance } from "../../../domains/analytics/utterance.js";
 import type { GetCallLogsRequest } from "../dto/analytics.js";
 import { isNotFoundError } from "../errors.js";
 import { BaseResourceClient } from "./base.js";
@@ -68,8 +68,8 @@ export class AnalyticsClient extends BaseResourceClient {
       });
   }
 
-  listCallUtterances(callLogId: string): Promise<UtteranceLite[]> {
-    return this.transport.requestData<UtteranceLite[]>(
+  listCallUtterances(callLogId: string): Promise<Utterance[]> {
+    return this.transport.requestData<Utterance[]>(
       `/analytics/call-logs/${callLogId}/utterances`,
     );
   }

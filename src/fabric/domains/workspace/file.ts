@@ -1,6 +1,8 @@
+// DO NOT EDIT — auto-generated
+
 import type { EntityDeleted } from "../../common/entity.js";
 
-export type FileCategory = "Avatar" | "Track";
+export type FileCategory = "Avatar" | "Track" | "Attachment";
 
 export interface File {
   id: string;
@@ -15,8 +17,8 @@ export interface File {
   deleted_at?: string | null;
 }
 
-export type FileEventType = "Upserted" | "Deleted";
-
 export type FileEvent =
   | { event_type: "Upserted"; payload: File }
   | { event_type: "Deleted"; payload: EntityDeleted };
+
+export type FileEventType = "Upserted" | "Deleted";

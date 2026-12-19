@@ -1,3 +1,5 @@
+// DO NOT EDIT — auto-generated
+
 import type { EntityDeleted } from "../../common/entity.js";
 import type { Handle } from "../../common/handle.js";
 import type { UserAvailability, UserRole } from "../../common/user.js";
@@ -18,22 +20,12 @@ export interface ForwardCallSettings {
   prompt_id?: string | null;
 }
 
-export type UserRedirectActionType =
-  "EndCall" | "SendToVoicemail" | "ForwardCall";
-
 export type UserRedirectAction =
-  | {
-      redirect_action_type: "EndCall";
-      redirect_action: EndCallSettings;
-    }
-  | {
-      redirect_action_type: "SendToVoicemail";
-      redirect_action: SendToVoicemailSettings;
-    }
-  | {
-      redirect_action_type: "ForwardCall";
-      redirect_action: ForwardCallSettings;
-    };
+  | { redirect_action_type: "EndCall"; redirect_action: EndCallSettings }
+  | { redirect_action_type: "SendToVoicemail"; redirect_action: SendToVoicemailSettings }
+  | { redirect_action_type: "ForwardCall"; redirect_action: ForwardCallSettings };
+
+export type UserRedirectActionType = "EndCall" | "SendToVoicemail" | "ForwardCall";
 
 export type User = {
   id: string;
@@ -59,8 +51,8 @@ export type User = {
   deleted_at?: string | null;
 } & UserRedirectAction;
 
-export type UserEventType = "Upserted" | "Deleted";
-
 export type UserEvent =
   | { event_type: "Upserted"; payload: User }
   | { event_type: "Deleted"; payload: EntityDeleted };
+
+export type UserEventType = "Upserted" | "Deleted";

@@ -1,4 +1,14 @@
+// DO NOT EDIT — auto-generated
+
 import type { EntityDeleted } from "../../common/entity.js";
+
+export interface SettingsVoice {
+  allow_handoff: boolean;
+}
+
+export interface SettingsMessages {
+  allow_handoff: boolean;
+}
 
 export interface ChannelAgent {
   id: string;
@@ -8,13 +18,15 @@ export interface ChannelAgent {
   instructions?: string | null;
   instructions_voice?: string | null;
   instructions_messages?: string | null;
+  settings_voice: SettingsVoice;
+  settings_messages: SettingsMessages;
   created_at: string;
   updated_at: string;
   deleted_at?: string | null;
 }
 
-export type ChannelAgentEventType = "Upserted" | "Deleted";
-
 export type ChannelAgentEvent =
   | { event_type: "Upserted"; payload: ChannelAgent }
   | { event_type: "Deleted"; payload: EntityDeleted };
+
+export type ChannelAgentEventType = "Upserted" | "Deleted";

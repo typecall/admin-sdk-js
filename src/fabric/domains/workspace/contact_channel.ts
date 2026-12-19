@@ -1,3 +1,5 @@
+// DO NOT EDIT — auto-generated
+
 import type { EntityDeleted } from "../../common/entity.js";
 
 export type ContactChannelRole = "Owner" | "Editor" | "Viewer";
@@ -13,8 +15,8 @@ export interface ContactChannel {
   deleted_at?: string | null;
 }
 
-export type ContactChannelEventType = "Upserted" | "Deleted";
-
 export type ContactChannelEvent =
   | { event_type: "Upserted"; payload: ContactChannel }
   | { event_type: "Deleted"; payload: EntityDeleted };
+
+export type ContactChannelEventType = "Upserted" | "Deleted";

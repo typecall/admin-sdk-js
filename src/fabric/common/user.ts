@@ -1,3 +1,5 @@
+// DO NOT EDIT — auto-generated
+
 export type UserAvailability =
   | "Available"
   | "Busy"

@@ -16,6 +16,11 @@
       "types": "./dist/fabric/*.d.ts",
       "import": "./dist/fabric/*.js"
     },
+    "./helpers/*": {
+      "types": "./dist/helpers/*.d.ts",
+      "import": "./dist/helpers/*.js",
+      "require": "./dist/helpers/*.cjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [

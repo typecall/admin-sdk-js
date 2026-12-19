@@ -6,7 +6,9 @@ import {
   NotFoundError,
 } from "../src/errors";
 import { CreateAgentRequestSchema } from "../src/fabric/services/rest/dto/agent";
+import { CreateAutomationRequestSchema } from "../src/fabric/services/rest/dto/automation";
 import { CreateChannelRequestSchema } from "../src/fabric/services/rest/dto/channel";
+import { CreateIntegrationRequestSchema } from "../src/fabric/services/rest/dto/integration";
 
 describe("TypecallAdmin", () => {
   it("throws if apiKey is missing", () => {
@@ -1578,5 +1580,302 @@ describe("TypecallAdmin", () => {
     const created = await client.channels.create(payload);
     expect(created.id).toBe("ch-1");
     expect(created.agents).toHaveLength(1);
+  });
+
+  it("caches automations and supports search, active filtering, creation, update, and deletion", async () => {
+    const mockAutomations = [
+      {
+        id: "auto-1",
+        workspace_id: "ws_1",
+        name: "Channel Webhook",
+        description: "Notify CRM on channel upsert",
+        is_active: true,
+        trigger_event: "ChannelUpserted",
+        filter_groups: [
+          {
+            match: "All",
+            filters: [
+              {
+                filter_type: "ContainsText",
+                filter: { field: "name", value: "Support" },
+              },
+            ],
+          },
+        ],
+        actions: [
+          {
+            action_type: "Http",
+            action: {
+              url: "https://example.com/hook",
+              method: "Post",
+              headers: { "X-Api-Key": "secret" },
+            },
+          },
+        ],
+        created_at: "2026-11-27T10:00:00.000Z",
+        updated_at: "2026-11-27T10:00:00.000Z",
+        deleted_at: null,
+      },
+      {
+        id: "auto-2",
+        workspace_id: "ws_1",
+        name: "Disabled Automation",
+        description: null,
+        is_active: false,
+        trigger_event: "CallLogCreated",
+        filter_groups: [],
+        actions: [
+          {
+            action_type: "Freshdesk",
+            action: { integration_id: "int-1" },
+          },
+        ],
+        created_at: "2026-11-27T11:00:00.000Z",
+        updated_at: "2026-11-27T11:00:00.000Z",
+        deleted_at: null,
+      },
+    ];
+
+    let listFetches = 0;
+    const mockFetch = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
+        if (
+          url.endsWith("/automations") &&
+          (!init?.method || init.method === "GET")
+        ) {
+          listFetches++;
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: mockAutomations }),
+          };
+        }
+        if (url.endsWith("/automations") && init?.method === "POST") {
+          const body = JSON.parse(init.body as string);
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              data: {
+                id: "auto-3",
+                workspace_id: "ws_1",
+                is_active: true,
+                description: null,
+                filter_groups: [],
+                ...body,
+                created_at: "2026-11-27T12:00:00.000Z",
+                updated_at: "2026-11-27T12:00:00.000Z",
+                deleted_at: null,
+              },
+            }),
+          };
+        }
+        if (url.endsWith("/automations/auto-3") && init?.method === "PATCH") {
+          const body = JSON.parse(init.body as string);
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: {
+                id: "auto-3",
+                workspace_id: "ws_1",
+                name: "Updated Webhook",
+                description: null,
+                is_active: false,
+                trigger_event: "ChannelUpserted",
+                filter_groups: [],
+                actions: [
+                  {
+                    action_type: "Http",
+                    action: {
+                      url: "https://example.com/v2",
+                      method: "Post",
+                      headers: {},
+                    },
+                  },
+                ],
+                ...body,
+                created_at: "2026-11-27T12:00:00.000Z",
+                updated_at: "2026-11-27T12:05:00.000Z",
+                deleted_at: null,
+              },
+            }),
+          };
+        }
+        if (url.endsWith("/automations/auto-3") && init?.method === "DELETE") {
+          return { ok: true, status: 204 };
+        }
+        throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${url}`);
+      });
+
+    const client = new TypecallAdmin({
+      accessToken: "test_jwt",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    await client.automations.listAll();
+    await client.automations.listAll();
+    expect(listFetches).toBe(1);
+    expect(client.automations.all()).toHaveLength(2);
+    expect(client.automations.find("auto-1")).toEqual(mockAutomations[0]);
+    expect(client.automations.active()).toEqual([mockAutomations[0]]);
+    expect(client.automations.search("Webhook")).toEqual([mockAutomations[0]]);
+
+    const createPayload = CreateAutomationRequestSchema.parse({
+      name: "New Webhook",
+      trigger_event: "ChannelUpserted",
+      actions: [
+        {
+          action_type: "Http",
+          action: {
+            url: "https://example.com/v2",
+            method: "Post",
+          },
+        },
+      ],
+    });
+    const created = await client.automations.create(createPayload);
+    expect(created.id).toBe("auto-3");
+    expect(client.automations.find("auto-3")).toEqual(created);
+
+    const updated = await client.automations.update("auto-3", {
+      name: "Updated Webhook",
+      is_active: false,
+    });
+    expect(updated.name).toBe("Updated Webhook");
+    expect(updated.is_active).toBe(false);
+
+    await client.automations.delete("auto-3");
+    expect(client.automations.find("auto-3")).toBeUndefined();
+  });
+
+  it("caches integrations and supports CRUD with flat settings and channel assignments", async () => {
+    const mockIntegrations = [
+      {
+        id: "int-1",
+        workspace_id: "ws_1",
+        platform: "WhatsApp",
+        first_contact_at: "2026-11-27T10:00:00.000Z",
+        is_active: true,
+        settings: {
+          waba_id: "waba-123",
+          access_token: "token-abc",
+          verify_token: "verify-xyz",
+        },
+        channels: [{ id: "ch-1", role: "Owner" }],
+        created_at: "2026-11-27T10:00:00.000Z",
+        updated_at: "2026-11-27T10:00:00.000Z",
+      },
+    ];
+
+    let listFetches = 0;
+    const mockFetch = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
+        if (
+          url.endsWith("/integrations") &&
+          (!init?.method || init.method === "GET")
+        ) {
+          listFetches++;
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: mockIntegrations }),
+          };
+        }
+        if (url.endsWith("/integrations") && init?.method === "POST") {
+          const body = JSON.parse(init.body as string);
+          expect(body.settings.waba_id).toBe("waba-999");
+          expect(body.channels).toEqual([{ id: "ch-2", role: "Editor" }]);
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              data: {
+                id: "int-2",
+                workspace_id: "ws_1",
+                first_contact_at: null,
+                is_active: true,
+                ...body,
+                created_at: "2026-11-27T12:00:00.000Z",
+                updated_at: "2026-11-27T12:00:00.000Z",
+              },
+            }),
+          };
+        }
+        if (url.endsWith("/integrations/int-2") && init?.method === "PATCH") {
+          const body = JSON.parse(init.body as string);
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: {
+                id: "int-2",
+                workspace_id: "ws_1",
+                platform: "WhatsApp",
+                first_contact_at: null,
+                is_active: false,
+                settings: {
+                  waba_id: "waba-999",
+                  access_token: "token-new",
+                  verify_token: "verify-999",
+                },
+                channels: [{ id: "ch-2", role: "Viewer" }],
+                ...body,
+                created_at: "2026-11-27T12:00:00.000Z",
+                updated_at: "2026-11-27T12:05:00.000Z",
+              },
+            }),
+          };
+        }
+        if (url.endsWith("/integrations/int-2") && init?.method === "DELETE") {
+          return { ok: true, status: 204 };
+        }
+        throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${url}`);
+      });
+
+    const client = new TypecallAdmin({
+      accessToken: "test_jwt",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    await client.integrations.listAll();
+    await client.integrations.listAll();
+    expect(listFetches).toBe(1);
+    expect(client.integrations.all()).toHaveLength(1);
+    expect(client.integrations.active()).toEqual([mockIntegrations[0]]);
+    expect(client.integrations.search("WhatsApp")).toEqual([
+      mockIntegrations[0],
+    ]);
+
+    const createPayload = CreateIntegrationRequestSchema.parse({
+      platform: "WhatsApp",
+      settings: {
+        waba_id: "waba-999",
+        access_token: "token-999",
+        verify_token: "verify-999",
+      },
+      channels: [{ id: "ch-2", role: "Editor" }],
+    });
+    const created = await client.integrations.create(createPayload);
+    expect(created.id).toBe("int-2");
+    expect(client.integrations.find("int-2")).toEqual(created);
+
+    const updated = await client.integrations.update("int-2", {
+      is_active: false,
+      channels: [{ id: "ch-2", role: "Viewer" }],
+    });
+    expect(updated.is_active).toBe(false);
+    expect(updated.channels).toEqual([{ id: "ch-2", role: "Viewer" }]);
+
+    await client.integrations.delete("int-2");
+    expect(client.integrations.find("int-2")).toBeUndefined();
+
+    // Switching workspace clears both caches
+    client.setWorkspaceId("ws_2");
+    expect(client.integrations.all()).toHaveLength(0);
   });
 });

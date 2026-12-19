@@ -1,3 +1,5 @@
+// DO NOT EDIT — auto-generated
+
 import type { Month } from "../../common/date.js";
 import type { EntityDeleted } from "../../common/entity.js";
 
@@ -59,8 +61,8 @@ export interface BusinessHours {
   deleted_at?: string | null;
 }
 
-export type BusinessHoursEventType = "Upserted" | "Deleted";
-
 export type BusinessHoursEvent =
   | { event_type: "Upserted"; payload: BusinessHours }
   | { event_type: "Deleted"; payload: EntityDeleted };
+
+export type BusinessHoursEventType = "Upserted" | "Deleted";

@@ -1,3 +1,5 @@
+// DO NOT EDIT — auto-generated
+
 import type { EntityDeleted } from "../../common/entity.js";
 
 export interface Domain {
@@ -10,8 +12,8 @@ export interface Domain {
   deleted_at?: string | null;
 }
 
-export type DomainEventType = "Upserted" | "Deleted";
-
 export type DomainEvent =
   | { event_type: "Upserted"; payload: Domain }
   | { event_type: "Deleted"; payload: EntityDeleted };
+
+export type DomainEventType = "Upserted" | "Deleted";

@@ -18,6 +18,8 @@ import { InvoicesClient } from "./client/invoices.js";
 import { PaymentMethodsClient } from "./client/payment_methods.js";
 import { SubscriptionsClient } from "./client/subscriptions.js";
 import { AnalyticsClient } from "./client/analytics.js";
+import { AutomationsClient } from "./client/automations.js";
+import { IntegrationsClient } from "./client/integrations.js";
 
 export type RefreshTokenFn = () => Promise<string | void | undefined>;
 
@@ -54,6 +56,8 @@ export class WorkspaceRestClient implements RestTransport {
   readonly paymentMethods: PaymentMethodsClient;
   readonly subscriptions: SubscriptionsClient;
   readonly analytics: AnalyticsClient;
+  readonly automations: AutomationsClient;
+  readonly integrations: IntegrationsClient;
 
   constructor(config: WorkspaceRestClientConfig) {
     this.baseUrl = config.baseUrl.replace(/\/+$/, "");
@@ -79,6 +83,8 @@ export class WorkspaceRestClient implements RestTransport {
     this.paymentMethods = new PaymentMethodsClient(this);
     this.subscriptions = new SubscriptionsClient(this);
     this.analytics = new AnalyticsClient(this);
+    this.automations = new AutomationsClient(this);
+    this.integrations = new IntegrationsClient(this);
   }
 
   clearCaches(): void {
@@ -98,6 +104,8 @@ export class WorkspaceRestClient implements RestTransport {
     this.invoices.clearCache();
     this.paymentMethods.clearCache();
     this.subscriptions.clearCache();
+    this.automations.clearCache();
+    this.integrations.clearCache();
   }
 
   private async refreshToken(): Promise<string | void | undefined> {

@@ -1,7 +1,8 @@
+// DO NOT EDIT — auto-generated
+
 import type { EntityDeleted } from "../../common/entity.js";
 
-export type TagScope =
-  "CallScreen" | "Contact" | "Flow" | "call-screen" | "contact" | "flow";
+export type TagScope = "CallScreen" | "Contact" | "Flow";
 
 export interface Tag {
   id: string;
@@ -14,8 +15,8 @@ export interface Tag {
   deleted_at?: string | null;
 }
 
-export type TagEventType = "Upserted" | "Deleted";
-
 export type TagEvent =
   | { event_type: "Upserted"; payload: Tag }
   | { event_type: "Deleted"; payload: EntityDeleted };
+
+export type TagEventType = "Upserted" | "Deleted";

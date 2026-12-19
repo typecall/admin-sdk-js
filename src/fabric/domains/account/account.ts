@@ -1,16 +1,7 @@
+// DO NOT EDIT — auto-generated
+
 import type { EntityDeleted } from "../../common/entity.js";
 import type { UserAvailability, UserRole } from "../../common/user.js";
-
-export interface AccountWorkspace {
-  id: string;
-  name: string;
-  avatar_path?: string | null;
-  avatar_hash?: string | null;
-  user_id: string;
-  user_role: UserRole;
-  is_active: boolean;
-  joined_at: string;
-}
 
 export interface Account {
   id: string;
@@ -30,26 +21,20 @@ export interface Account {
   deleted_at?: string | null;
 }
 
-export type AccountEndpointDisposition = "Idle" | "Ringing" | "Busy";
-
-export interface AccountEndpoint {
-  account_id: string;
-  endpoint_id: string;
-  workspace_id?: string | null;
-  disposition: AccountEndpointDisposition;
+export interface AccountWorkspace {
+  id: string;
+  name: string;
+  shard: string;
+  avatar_path?: string | null;
+  avatar_hash?: string | null;
+  user_id: string;
+  user_role: UserRole;
+  is_active: boolean;
+  joined_at: string;
 }
-
-export interface AccountEndpointTombstone {
-  account_id: string;
-  endpoint_id: string;
-  workspace_id?: string | null;
-}
-
-export type AccountEventType =
-  "Upserted" | "Deleted" | "EndpointDispositionChanged" | "EndpointRemoved";
 
 export type AccountEvent =
   | { event_type: "Upserted"; payload: Account }
-  | { event_type: "Deleted"; payload: EntityDeleted }
-  | { event_type: "EndpointDispositionChanged"; payload: AccountEndpoint }
-  | { event_type: "EndpointRemoved"; payload: AccountEndpointTombstone };
+  | { event_type: "Deleted"; payload: EntityDeleted };
+
+export type AccountEventType = "Upserted" | "Deleted";

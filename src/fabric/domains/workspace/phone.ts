@@ -1,5 +1,8 @@
+// DO NOT EDIT — auto-generated
+
 import type { Country } from "../../common/country.js";
 import type { EntityDeleted } from "../../common/entity.js";
+import type { Hostname } from "../../common/hostname.js";
 
 export type PhoneModel =
   | "SnomD120"
@@ -7,8 +10,7 @@ export type PhoneModel =
   | "SnomD150"
   | "SnomD717"
   | "SnomD785"
-  | "YealinkSipT48u"
-  | "YealinkSipT48U";
+  | "YealinkSipT48u";
 
 export interface PhoneLine {
   id: string;
@@ -27,15 +29,15 @@ export interface Phone {
   location: Country;
   lines: PhoneLine[];
   is_cloud_managed: boolean;
-  sbc_primary: string;
-  sbc_secondary: string;
+  sbc_primary: Hostname;
+  sbc_secondary: Hostname;
   created_at: string;
   updated_at: string;
   deleted_at?: string | null;
 }
 
-export type PhoneEventType = "Upserted" | "Deleted";
-
 export type PhoneEvent =
   | { event_type: "Upserted"; payload: Phone }
   | { event_type: "Deleted"; payload: EntityDeleted };
+
+export type PhoneEventType = "Upserted" | "Deleted";

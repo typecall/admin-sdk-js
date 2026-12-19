@@ -1,4 +1,7 @@
+// DO NOT EDIT — auto-generated
+
 import type { EntityDeleted } from "../../common/entity.js";
+import type { Hostname } from "../../common/hostname.js";
 
 export type SipTrunkProvider =
   | "IntTwilio"
@@ -15,8 +18,8 @@ export interface SipTrunk {
   id: string;
   workspace_id: string;
   name: string;
-  itsp_primary: string;
-  itsp_secondary: string;
+  itsp_primary: Hostname;
+  itsp_secondary: Hostname;
   channels?: number | null;
   provider?: SipTrunkProvider | null;
   template?: string | null;
@@ -30,8 +33,8 @@ export interface SipTrunk {
   deleted_at?: string | null;
 }
 
-export type SipTrunkEventType = "Upserted" | "Deleted";
-
 export type SipTrunkEvent =
   | { event_type: "Upserted"; payload: SipTrunk }
   | { event_type: "Deleted"; payload: EntityDeleted };
+
+export type SipTrunkEventType = "Upserted" | "Deleted";

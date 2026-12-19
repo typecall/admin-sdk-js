@@ -1,3 +1,6 @@
+// DO NOT EDIT — auto-generated
+
+import type { Attachment } from "../../common/attachment.js";
 import type {
   CallCategory,
   CallOutcome,
@@ -6,17 +9,33 @@ import type {
 } from "../../common/call.js";
 import type { EntityDeleted } from "../../common/entity.js";
 import type { Handle } from "../../common/handle.js";
+import type { RichTextDocument } from "../../common/rich_text.js";
 
-export type CommunicationPayloadType = "Message" | "Call" | "ActiveCall";
+export type Communication = {
+  id: string;
+  workspace_id: string;
+  conversation_id: string;
+  labels: CommunicationLabel[];
+  reactions: CommunicationReaction[];
+  sender_handle: Handle;
+  thread_handle?: Handle | null;
+  started_at: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at?: string | null;
+} & CommunicationPayload;
 
-export type CommunicationMessagePlatform =
-  | "Native"
-  | { WhatsApp: { channel_number_id: string } };
+export type CommunicationPayload =
+  | { payload_type: "Message"; payload: CommunicationMessage }
+  | { payload_type: "Call"; payload: CommunicationCall }
+  | { payload_type: "ActiveCall"; payload: CommunicationActiveCall };
 
 export interface CommunicationMessage {
   id: string;
+  /** @deprecated Use `content` instead */
   body: string;
-  attachments: string[];
+  content: RichTextDocument;
+  attachments: Attachment[];
   sender_handle: Handle;
   thread_handle?: Handle | null;
   platform: CommunicationMessagePlatform;
@@ -55,13 +74,18 @@ export interface CommunicationActiveCall {
   gateway: string;
 }
 
-export type CommunicationPayload =
-  | { payload_type: "Message"; payload: CommunicationMessage }
-  | { payload_type: "Call"; payload: CommunicationCall }
-  | { payload_type: "ActiveCall"; payload: CommunicationActiveCall };
+export type CommunicationLabel =
+  | "CallIncoming"
+  | "CallOutgoing"
+  | "CallTeam"
+  | "CallVoicemail"
+  | "CallMissed";
+
+export type CommunicationPayloadType = "Message" | "Call" | "ActiveCall";
 
 export interface CommunicationReaction {
   workspace_id: string;
+  conversation_id: string;
   communication_id: string;
   participant_handle: Handle;
   emoji: string;
@@ -69,6 +93,7 @@ export interface CommunicationReaction {
 
 export interface CommunicationReactionTombstone {
   workspace_id: string;
+  conversation_id: string;
   communication_id: string;
   participant_handle: Handle;
 }
@@ -81,27 +106,11 @@ export interface CommunicationReadMarker {
   thread_handle?: Handle | null;
 }
 
-export type Communication = {
-  id: string;
-  workspace_id: string;
-  conversation_id: string;
-  category?: string | null;
-  reactions: CommunicationReaction[];
-  sender_handle: Handle;
-  thread_handle?: Handle | null;
-  started_at: string;
-  created_at: string;
-  updated_at: string;
-  deleted_at?: string | null;
-} & CommunicationPayload;
-
-export type CommunicationEventType =
-  | "Upserted"
-  | "Deleted"
-  | "ReactionAdded"
-  | "ReactionRemoved"
-  | "Read"
-  | "Unread";
+export type CommunicationMessagePlatform =
+  | "Native"
+  | { WhatsApp: {
+      channel_number_id: string;
+    } };
 
 export type CommunicationEvent =
   | { event_type: "Upserted"; payload: Communication }
@@ -110,3 +119,11 @@ export type CommunicationEvent =
   | { event_type: "ReactionRemoved"; payload: CommunicationReactionTombstone }
   | { event_type: "Read"; payload: CommunicationReadMarker }
   | { event_type: "Unread"; payload: CommunicationReadMarker };
+
+export type CommunicationEventType =
+  | "Upserted"
+  | "Deleted"
+  | "ReactionAdded"
+  | "ReactionRemoved"
+  | "Read"
+  | "Unread";

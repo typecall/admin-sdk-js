@@ -1,3 +1,5 @@
+// DO NOT EDIT — auto-generated
+
 import type { EntityDeleted } from "../../common/entity.js";
 import type { Handle } from "../../common/handle.js";
 import type { ChatUser } from "./chat_user.js";
@@ -27,14 +29,10 @@ export interface ChatAccessRevoked {
   revoked_by?: Handle | null;
 }
 
-export type ChatEventType =
-  | "Upserted"
-  | "Deleted"
-  | "AccessGranted"
-  | "AccessRevoked";
-
 export type ChatEvent =
   | { event_type: "Upserted"; payload: Chat }
   | { event_type: "Deleted"; payload: EntityDeleted }
   | { event_type: "AccessGranted"; payload: ChatAccessGranted }
   | { event_type: "AccessRevoked"; payload: ChatAccessRevoked };
+
+export type ChatEventType = "Upserted" | "Deleted" | "AccessGranted" | "AccessRevoked";

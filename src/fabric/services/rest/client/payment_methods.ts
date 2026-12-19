@@ -7,7 +7,7 @@ import { BaseResourceClient } from "./base.js";
 
 export class PaymentMethodsClient extends BaseResourceClient<PaymentMethod> {
   protected override extractSearchTerms(item: PaymentMethod): string {
-    return (item.last_four || item.last_four_digits || "").toLowerCase();
+    return (item.last_four || "").toLowerCase();
   }
 
   async listAll(force = false): Promise<PaymentMethod[]> {

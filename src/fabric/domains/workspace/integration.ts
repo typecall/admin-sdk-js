@@ -1,3 +1,5 @@
+// DO NOT EDIT — auto-generated
+
 import type { EntityDeleted } from "../../common/entity.js";
 import type { IntegrationChannel } from "./integration_channel.js";
 
@@ -9,8 +11,7 @@ export interface WhatsAppSettings {
   verify_token: string;
 }
 
-export type IntegrationSettings =
-  | { WhatsApp: WhatsAppSettings };
+export type IntegrationSettings = { WhatsApp: WhatsAppSettings };
 
 export interface Integration {
   id: string;
@@ -26,8 +27,8 @@ export interface Integration {
   deleted_at?: string | null;
 }
 
-export type IntegrationEventType = "Upserted" | "Deleted";
-
 export type IntegrationEvent =
   | { event_type: "Upserted"; payload: Integration }
   | { event_type: "Deleted"; payload: EntityDeleted };
+
+export type IntegrationEventType = "Upserted" | "Deleted";

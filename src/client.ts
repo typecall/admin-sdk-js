@@ -159,6 +159,12 @@ export class TypecallAdmin {
   get analytics() {
     return this.restClient.analytics;
   }
+  get automations() {
+    return this.restClient.automations;
+  }
+  get integrations() {
+    return this.restClient.integrations;
+  }
 
   /**
    * Returns the currently cached Account, if loaded.
