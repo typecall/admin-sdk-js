@@ -22,14 +22,21 @@ export interface AgentEndpoint {
   agent_id: string;
 }
 
+export interface GuestEndpoint {
+  workspace_id: string;
+  guest_id: string;
+  name?: string | null;
+}
+
 export type EndpointDisposition = "Offline" | "Idle" | "Ringing" | "Busy";
 
-export type EndpointCategoryType = "Device" | "Phone" | "Agent";
+export type EndpointCategoryType = "Device" | "Phone" | "Agent" | "Guest";
 
 export type EndpointCategory =
   | { category_type: "Device"; category: DeviceEndpoint }
   | { category_type: "Phone"; category: PhoneEndpoint }
-  | { category_type: "Agent"; category: AgentEndpoint };
+  | { category_type: "Agent"; category: AgentEndpoint }
+  | { category_type: "Guest"; category: GuestEndpoint };
 
 export type Endpoint = {
   id: string;

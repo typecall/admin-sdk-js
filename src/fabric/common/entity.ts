@@ -39,7 +39,14 @@ export type EntityType =
   | "WorkspaceAgent"
   | "WorkspaceAgentWorker"
   | "WorkspaceChannelAgent"
-  | "WorkspaceNotification";
+  | "WorkspaceNotification"
+  | "WorkspaceKnowledgeSource"
+  | "WorkspaceKnowledgeSourceChannel"
+  | "WorkspaceWallboard"
+  | "WorkspaceWallboardChannel"
+  | "WorkspaceWebWidget"
+  | "WorkspaceServiceAccount"
+  | "WorkspaceGuest";
 
 export interface EntityDeleted {
   id: string;

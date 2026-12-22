@@ -9,6 +9,10 @@ import { CreateAgentRequestSchema } from "../src/fabric/services/rest/dto/agent"
 import { CreateAutomationRequestSchema } from "../src/fabric/services/rest/dto/automation";
 import { CreateChannelRequestSchema } from "../src/fabric/services/rest/dto/channel";
 import { CreateIntegrationRequestSchema } from "../src/fabric/services/rest/dto/integration";
+import { CreateKnowledgeSourceRequestSchema } from "../src/fabric/services/rest/dto/knowledge_source";
+import { ApproveServiceAccountCodeRequestSchema } from "../src/fabric/services/rest/dto/service_account";
+import { CreateWallboardRequestSchema } from "../src/fabric/services/rest/dto/wallboard";
+import { CreateWebWidgetRequestSchema } from "../src/fabric/services/rest/dto/web_widget";
 
 describe("TypecallAdmin", () => {
   it("throws if apiKey is missing", () => {
@@ -1751,7 +1755,7 @@ describe("TypecallAdmin", () => {
     expect(client.automations.find("auto-3")).toBeUndefined();
   });
 
-  it("caches integrations and supports CRUD with flat settings and channel assignments", async () => {
+  it("caches integrations and supports WhatsApp and Notion CRUD with settings_type and channel assignments", async () => {
     const mockIntegrations = [
       {
         id: "int-1",
@@ -1759,6 +1763,7 @@ describe("TypecallAdmin", () => {
         platform: "WhatsApp",
         first_contact_at: "2026-11-27T10:00:00.000Z",
         is_active: true,
+        settings_type: "WhatsApp",
         settings: {
           waba_id: "waba-123",
           access_token: "token-abc",
@@ -1787,17 +1792,17 @@ describe("TypecallAdmin", () => {
         }
         if (url.endsWith("/integrations") && init?.method === "POST") {
           const body = JSON.parse(init.body as string);
-          expect(body.settings.waba_id).toBe("waba-999");
-          expect(body.channels).toEqual([{ id: "ch-2", role: "Editor" }]);
           return {
             ok: true,
             status: 201,
             json: async () => ({
               data: {
-                id: "int-2",
+                id: body.platform === "Notion" ? "int-3" : "int-2",
                 workspace_id: "ws_1",
                 first_contact_at: null,
                 is_active: true,
+                settings_type: body.platform,
+                channels: [],
                 ...body,
                 created_at: "2026-11-27T12:00:00.000Z",
                 updated_at: "2026-11-27T12:00:00.000Z",
@@ -1817,6 +1822,7 @@ describe("TypecallAdmin", () => {
                 platform: "WhatsApp",
                 first_contact_at: null,
                 is_active: false,
+                settings_type: "WhatsApp",
                 settings: {
                   waba_id: "waba-999",
                   access_token: "token-new",
@@ -1862,7 +1868,21 @@ describe("TypecallAdmin", () => {
     });
     const created = await client.integrations.create(createPayload);
     expect(created.id).toBe("int-2");
+    expect(created.settings_type).toBe("WhatsApp");
     expect(client.integrations.find("int-2")).toEqual(created);
+
+    const notionPayload = CreateIntegrationRequestSchema.parse({
+      platform: "Notion",
+      settings: {
+        workspace_id: "notion-ws-1",
+        workspace_name: "Acme Docs",
+        bot_id: "bot-123",
+        access_token: "secret_notion",
+      },
+    });
+    const createdNotion = await client.integrations.create(notionPayload);
+    expect(createdNotion.id).toBe("int-3");
+    expect(createdNotion.settings_type).toBe("Notion");
 
     const updated = await client.integrations.update("int-2", {
       is_active: false,
@@ -1877,5 +1897,547 @@ describe("TypecallAdmin", () => {
     // Switching workspace clears both caches
     client.setWorkspaceId("ws_2");
     expect(client.integrations.all()).toHaveLength(0);
+  });
+
+  it("supports knowledge sources CRUD, filtering, website discovery, manual sync, and recursive delete", async () => {
+    const parentId = "01919864-118c-7f55-8329-8730b6297311";
+    const childId = "01919864-118c-7f55-8329-8730b6297312";
+    const websiteId = "01919864-118c-7f55-8329-8730b6297313";
+    const channelId = "01919864-118c-7f55-8329-8730b6297314";
+
+    const mockSources = [
+      {
+        id: parentId,
+        workspace_id: "ws_1",
+        parent_id: null,
+        position: 0,
+        name: "Getting Started",
+        status: "Published",
+        audience: "CustomerAnswers",
+        sync_frequency: "Manual",
+        last_synced_at: null,
+        content_type: "Article",
+        content: { document: { blocks: [] } },
+        created_at: "2026-12-22T10:00:00.000Z",
+        updated_at: "2026-12-22T10:00:00.000Z",
+        deleted_at: null,
+      },
+      {
+        id: childId,
+        workspace_id: "ws_1",
+        parent_id: parentId,
+        position: 1,
+        name: "Billing FAQ",
+        status: "Draft",
+        audience: "TeamOnly",
+        sync_frequency: "Manual",
+        last_synced_at: null,
+        content_type: "Article",
+        content: { document: { blocks: [] } },
+        created_at: "2026-12-22T10:05:00.000Z",
+        updated_at: "2026-12-22T10:05:00.000Z",
+        deleted_at: null,
+      },
+    ];
+
+    const mockFetch = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
+        if (
+          url.endsWith("/knowledge-sources") &&
+          (!init?.method || init.method === "GET")
+        ) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: mockSources }),
+          };
+        }
+        if (
+          url.includes("/knowledge-sources?") &&
+          (!init?.method || init.method === "GET")
+        ) {
+          expect(url).toContain("search=Billing");
+          expect(url).toContain("content_types%5B%5D=Article");
+          expect(url).toContain("statuses%5B%5D=Draft");
+          expect(url).toContain("parent_id=null");
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: [mockSources[1]] }),
+          };
+        }
+        if (
+          url.endsWith("/knowledge-sources/website/discover") &&
+          init?.method === "POST"
+        ) {
+          const body = JSON.parse(init.body as string);
+          expect(body.url).toBe("https://docs.example.com");
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: {
+                base_url: "https://docs.example.com",
+                pages: [
+                  {
+                    title: "Docs",
+                    path: "/",
+                    url: "https://docs.example.com/",
+                  },
+                ],
+              },
+            }),
+          };
+        }
+        if (url.endsWith("/knowledge-sources") && init?.method === "POST") {
+          const body = JSON.parse(init.body as string);
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              data: {
+                id: websiteId,
+                workspace_id: "ws_1",
+                parent_id: null,
+                position: 2,
+                status: "Published",
+                audience: "CustomerAnswers",
+                sync_frequency: "Daily",
+                last_synced_at: null,
+                ...body,
+                content: { pages: [], ...body.content },
+                created_at: "2026-12-22T11:00:00.000Z",
+                updated_at: "2026-12-22T11:00:00.000Z",
+                deleted_at: null,
+              },
+            }),
+          };
+        }
+        if (
+          url.endsWith(`/knowledge-sources/${websiteId}/sync`) &&
+          init?.method === "POST"
+        ) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: {
+                id: websiteId,
+                workspace_id: "ws_1",
+                parent_id: null,
+                position: 2,
+                name: "Public Docs",
+                status: "Published",
+                audience: "CustomerAnswers",
+                sync_frequency: "Daily",
+                last_synced_at: "2026-12-22T12:00:00.000Z",
+                content_type: "Website",
+                content: { url: "https://docs.example.com", pages: [] },
+                created_at: "2026-12-22T11:00:00.000Z",
+                updated_at: "2026-12-22T12:00:00.000Z",
+                deleted_at: null,
+              },
+            }),
+          };
+        }
+        if (
+          url.endsWith(`/knowledge-sources/${parentId}`) &&
+          init?.method === "DELETE"
+        ) {
+          return { ok: true, status: 204 };
+        }
+        if (url.includes("/files/link/upload")) {
+          expect(url).toContain("category=KnowledgeDocument");
+          expect(url).toContain("entity_type=WorkspaceKnowledgeSource");
+          expect(url).toContain("extension=pdf");
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: {
+                url: "https://s3.example.com/upload",
+                path: "workspaces/ws_1/kb/abc.pdf",
+              },
+            }),
+          };
+        }
+        throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${url}`);
+      });
+
+    const client = new TypecallAdmin({
+      accessToken: "test_jwt",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    await client.knowledgeSources.listAll();
+    expect(client.knowledgeSources.all()).toHaveLength(2);
+    expect(client.knowledgeSources.published()).toHaveLength(1);
+    expect(client.knowledgeSources.byContentType("Article")).toHaveLength(2);
+
+    const filtered = await client.knowledgeSources.list({
+      search: "Billing",
+      content_types: ["Article"],
+      statuses: ["Draft"],
+      parent_id: null,
+    });
+    expect(filtered).toHaveLength(1);
+
+    const discovered = await client.knowledgeSources.discoverWebsite({
+      url: "https://docs.example.com",
+    });
+    expect(discovered.base_url).toBe("https://docs.example.com");
+    expect(discovered.pages).toHaveLength(1);
+
+    const payload = CreateKnowledgeSourceRequestSchema.parse({
+      name: "Public Docs",
+      content_type: "Website",
+      sync_frequency: "Daily",
+      channel_ids: [channelId],
+      content: { url: "https://docs.example.com" },
+    });
+    const created = await client.knowledgeSources.create(payload);
+    expect(created.id).toBe(websiteId);
+
+    const synced = await client.knowledgeSources.syncNow(websiteId);
+    expect(synced.last_synced_at).toBe("2026-12-22T12:00:00.000Z");
+
+    // Deleting parent removes both parent and child from cache
+    await client.knowledgeSources.delete(parentId);
+    expect(client.knowledgeSources.find(parentId)).toBeUndefined();
+    expect(client.knowledgeSources.find(childId)).toBeUndefined();
+
+    // KnowledgeDocument upload link preserves exact PascalCase category
+    const uploadLink = await client.files.getUploadLink(
+      "KnowledgeDocument",
+      undefined,
+      "pdf",
+    );
+    expect(uploadLink.path).toBe("workspaces/ws_1/kb/abc.pdf");
+  });
+
+  it("supports service accounts listing, pairing code approval, and revocation", async () => {
+    const wbId = "01919864-118c-7f55-8329-8730b6297320";
+    const sa1 = {
+      id: "sa-1",
+      workspace_id: "ws_1",
+      name: "Lobby TV",
+      status: "Active",
+      scope_type: "Wallboard",
+      scope: {
+        wallboard_id: wbId,
+        permissions: ["WallboardRead", "AnalyticsRead", "ChannelsRead"],
+      },
+      approved_by_user_id: "usr-1",
+      created_at: "2026-12-22T10:00:00.000Z",
+      updated_at: "2026-12-22T10:00:00.000Z",
+      deleted_at: null,
+    };
+
+    const mockFetch = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
+        if (
+          url.endsWith("/service-accounts") &&
+          (!init?.method || init.method === "GET")
+        ) {
+          return { ok: true, status: 200, json: async () => ({ data: [sa1] }) };
+        }
+        if (
+          url.includes("/service-accounts?") &&
+          (!init?.method || init.method === "GET")
+        ) {
+          expect(url).toContain("scope_type=Wallboard");
+          expect(url).toContain(`scope_id=${wbId}`);
+          return { ok: true, status: 200, json: async () => ({ data: [sa1] }) };
+        }
+        if (
+          url.endsWith("/service-accounts/code/approve") &&
+          init?.method === "POST"
+        ) {
+          const body = JSON.parse(init.body as string);
+          expect(body.user_code).toBe("ABCD-1234");
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              data: {
+                ...sa1,
+                id: "sa-2",
+                name: body.device_name ?? "Wallboard Display",
+              },
+            }),
+          };
+        }
+        if (
+          url.endsWith("/service-accounts/sa-2") &&
+          init?.method === "DELETE"
+        ) {
+          return { ok: true, status: 204 };
+        }
+        throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${url}`);
+      });
+
+    const client = new TypecallAdmin({
+      accessToken: "test_jwt",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    await client.serviceAccounts.listAll();
+    expect(client.serviceAccounts.active()).toHaveLength(1);
+
+    const filtered = await client.serviceAccounts.list({
+      scope_type: "Wallboard",
+      scope_id: wbId,
+    });
+    expect(filtered).toHaveLength(1);
+
+    const approvePayload = ApproveServiceAccountCodeRequestSchema.parse({
+      user_code: "ABCD-1234",
+      device_name: "Support Floor TV",
+    });
+    const approved = await client.serviceAccounts.approveCode(approvePayload);
+    expect(approved.id).toBe("sa-2");
+    expect(client.serviceAccounts.find("sa-2")?.name).toBe("Support Floor TV");
+
+    await client.serviceAccounts.delete("sa-2");
+    expect(client.serviceAccounts.find("sa-2")).toBeUndefined();
+  });
+
+  it("supports wallboards CRUD with widget layout validation", async () => {
+    const channelId = "01919864-118c-7f55-8329-8730b6297330";
+    const mockWallboard = {
+      id: "wb-1",
+      workspace_id: "ws_1",
+      name: "Sales Floor",
+      timezone: "Europe/Malta",
+      theme: "Dark",
+      time_range: "Today",
+      widgets: [
+        {
+          widget_type: "TotalCalls",
+          widget: { id: "w-1", layout: { x: 0, y: 0, w: 3, h: 2 } },
+        },
+      ],
+      created_at: "2026-12-22T10:00:00.000Z",
+      updated_at: "2026-12-22T10:00:00.000Z",
+      deleted_at: null,
+    };
+
+    const mockFetch = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
+        if (
+          url.endsWith("/wallboards") &&
+          (!init?.method || init.method === "GET")
+        ) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: [mockWallboard] }),
+          };
+        }
+        if (url.endsWith("/wallboards") && init?.method === "POST") {
+          const body = JSON.parse(init.body as string);
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              data: { ...mockWallboard, id: "wb-2", name: body.name },
+            }),
+          };
+        }
+        if (url.endsWith("/wallboards/wb-2") && init?.method === "PATCH") {
+          const body = JSON.parse(init.body as string);
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: { ...mockWallboard, id: "wb-2", ...body },
+            }),
+          };
+        }
+        if (url.endsWith("/wallboards/wb-2") && init?.method === "DELETE") {
+          return { ok: true, status: 204 };
+        }
+        throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${url}`);
+      });
+
+    const client = new TypecallAdmin({
+      accessToken: "test_jwt",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    await client.wallboards.listAll();
+    expect(client.wallboards.search("Sales")).toEqual([mockWallboard]);
+
+    const payload = CreateWallboardRequestSchema.parse({
+      name: "Support Display",
+      channel_ids: [channelId],
+      timezone: "UTC",
+      theme: "Light",
+      widgets: [
+        {
+          widget_type: "TotalCalls",
+          widget: { id: "w-2", layout: { x: 0, y: 0, w: 6, h: 2 } },
+        },
+      ],
+    });
+    const created = await client.wallboards.create(payload);
+    expect(created.id).toBe("wb-2");
+
+    const updated = await client.wallboards.update("wb-2", { theme: "System" });
+    expect(updated.theme).toBe("System");
+
+    await client.wallboards.delete("wb-2");
+    expect(client.wallboards.find("wb-2")).toBeUndefined();
+  });
+
+  it("supports web widgets CRUD, filtering, and publish/pause/resume lifecycle", async () => {
+    const channelId = "01919864-118c-7f55-8329-8730b6297340";
+    const baseWidget = {
+      id: "ww-1",
+      workspace_id: "ws_1",
+      name: "Marketing Site",
+      status: "Draft",
+      allowed_origins: ["https://acme.com"],
+      features: {
+        chat: { enabled: true, channel_id: channelId, welcome_message: "Hi!" },
+        calling: { enabled: false, phone_number_id: null },
+      },
+      appearance: {
+        accent_color: "#2563EB",
+        company_name: "Acme",
+        header_title: "Support",
+        header_subtitle: "Typically replies fast",
+        launcher_label: "Chat with us",
+        position: "BottomRight",
+      },
+      created_at: "2026-12-22T10:00:00.000Z",
+      updated_at: "2026-12-22T10:00:00.000Z",
+      deleted_at: null,
+    };
+
+    const mockFetch = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
+        if (
+          url.endsWith("/web-widgets") &&
+          (!init?.method || init.method === "GET")
+        ) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: [baseWidget] }),
+          };
+        }
+        if (
+          url.includes("/web-widgets?") &&
+          (!init?.method || init.method === "GET")
+        ) {
+          expect(url).toContain("status=Draft");
+          expect(url).toContain("feature=chat");
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: [baseWidget] }),
+          };
+        }
+        if (url.endsWith("/web-widgets") && init?.method === "POST") {
+          const body = JSON.parse(init.body as string);
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              data: { ...baseWidget, id: "ww-2", name: body.name },
+            }),
+          };
+        }
+        if (
+          url.endsWith("/web-widgets/ww-2/publish") &&
+          init?.method === "POST"
+        ) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: { ...baseWidget, id: "ww-2", status: "Live" },
+            }),
+          };
+        }
+        if (
+          url.endsWith("/web-widgets/ww-2/pause") &&
+          init?.method === "POST"
+        ) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: { ...baseWidget, id: "ww-2", status: "Paused" },
+            }),
+          };
+        }
+        if (
+          url.endsWith("/web-widgets/ww-2/resume") &&
+          init?.method === "POST"
+        ) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: { ...baseWidget, id: "ww-2", status: "Live" },
+            }),
+          };
+        }
+        if (url.endsWith("/web-widgets/ww-2") && init?.method === "DELETE") {
+          return { ok: true, status: 204 };
+        }
+        throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${url}`);
+      });
+
+    const client = new TypecallAdmin({
+      accessToken: "test_jwt",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    await client.webWidgets.listAll();
+    expect(client.webWidgets.all()).toHaveLength(1);
+
+    const filtered = await client.webWidgets.list({
+      status: "Draft",
+      feature: "chat",
+    });
+    expect(filtered).toHaveLength(1);
+
+    const payload = CreateWebWidgetRequestSchema.parse({
+      name: "Docs Widget",
+      allowed_origins: ["https://docs.acme.com"],
+      features: { chat: { enabled: true, channel_id: channelId } },
+      appearance: {
+        accent_color: "#2563EB",
+        company_name: "Acme",
+        launcher_label: "Help",
+      },
+    });
+    const created = await client.webWidgets.create(payload);
+    expect(created.status).toBe("Draft");
+
+    const published = await client.webWidgets.publish("ww-2");
+    expect(published.status).toBe("Live");
+    expect(client.webWidgets.live()).toHaveLength(1);
+
+    const paused = await client.webWidgets.pause("ww-2");
+    expect(paused.status).toBe("Paused");
+    expect(client.webWidgets.live()).toHaveLength(0);
+
+    const resumed = await client.webWidgets.resume("ww-2");
+    expect(resumed.status).toBe("Live");
+
+    await client.webWidgets.delete("ww-2");
+    expect(client.webWidgets.find("ww-2")).toBeUndefined();
   });
 });

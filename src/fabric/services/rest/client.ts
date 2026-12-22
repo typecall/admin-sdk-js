@@ -20,6 +20,10 @@ import { SubscriptionsClient } from "./client/subscriptions.js";
 import { AnalyticsClient } from "./client/analytics.js";
 import { AutomationsClient } from "./client/automations.js";
 import { IntegrationsClient } from "./client/integrations.js";
+import { KnowledgeSourcesClient } from "./client/knowledge_sources.js";
+import { ServiceAccountsClient } from "./client/service_accounts.js";
+import { WallboardsClient } from "./client/wallboards.js";
+import { WebWidgetsClient } from "./client/web_widgets.js";
 
 export type RefreshTokenFn = () => Promise<string | void | undefined>;
 
@@ -58,6 +62,10 @@ export class WorkspaceRestClient implements RestTransport {
   readonly analytics: AnalyticsClient;
   readonly automations: AutomationsClient;
   readonly integrations: IntegrationsClient;
+  readonly knowledgeSources: KnowledgeSourcesClient;
+  readonly serviceAccounts: ServiceAccountsClient;
+  readonly wallboards: WallboardsClient;
+  readonly webWidgets: WebWidgetsClient;
 
   constructor(config: WorkspaceRestClientConfig) {
     this.baseUrl = config.baseUrl.replace(/\/+$/, "");
@@ -85,6 +93,10 @@ export class WorkspaceRestClient implements RestTransport {
     this.analytics = new AnalyticsClient(this);
     this.automations = new AutomationsClient(this);
     this.integrations = new IntegrationsClient(this);
+    this.knowledgeSources = new KnowledgeSourcesClient(this);
+    this.serviceAccounts = new ServiceAccountsClient(this);
+    this.wallboards = new WallboardsClient(this);
+    this.webWidgets = new WebWidgetsClient(this);
   }
 
   clearCaches(): void {
@@ -106,6 +118,10 @@ export class WorkspaceRestClient implements RestTransport {
     this.subscriptions.clearCache();
     this.automations.clearCache();
     this.integrations.clearCache();
+    this.knowledgeSources.clearCache();
+    this.serviceAccounts.clearCache();
+    this.wallboards.clearCache();
+    this.webWidgets.clearCache();
   }
 
   private async refreshToken(): Promise<string | void | undefined> {

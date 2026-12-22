@@ -2,7 +2,7 @@
 
 import type { EntityDeleted } from "../../common/entity.js";
 
-export type FileCategory = "Avatar" | "Track" | "Attachment";
+export type FileCategory = "Avatar" | "Track" | "Attachment" | "KnowledgeDocument";
 
 export interface File {
   id: string;

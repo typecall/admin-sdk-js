@@ -165,6 +165,18 @@ export class TypecallAdmin {
   get integrations() {
     return this.restClient.integrations;
   }
+  get knowledgeSources() {
+    return this.restClient.knowledgeSources;
+  }
+  get serviceAccounts() {
+    return this.restClient.serviceAccounts;
+  }
+  get wallboards() {
+    return this.restClient.wallboards;
+  }
+  get webWidgets() {
+    return this.restClient.webWidgets;
+  }
 
   /**
    * Returns the currently cached Account, if loaded.

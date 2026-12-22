@@ -11,16 +11,30 @@ export class FilesClient extends BaseResourceClient {
     );
   }
 
+  private normalizeCategory(category: string): string {
+    const lower = category.toLowerCase();
+    if (lower === "track") return "Track";
+    if (lower === "avatar") return "Avatar";
+    if (lower === "attachment") return "Attachment";
+    if (lower === "knowledgedocument" || lower === "knowledge_document") {
+      return "KnowledgeDocument";
+    }
+    return category;
+  }
+
   getUploadLink(
     category: string = "Track",
     entityId?: string,
     extension?: string,
     entityType?: string,
   ): Promise<FileUploadLink> {
-    const formattedCategory =
-      category.charAt(0).toUpperCase() + category.slice(1).toLowerCase();
+    const formattedCategory = this.normalizeCategory(category);
     const defaultEntityType =
-      formattedCategory === "Track" ? "WorkspacePrompt" : "WorkspaceUser";
+      formattedCategory === "Track"
+        ? "WorkspacePrompt"
+        : formattedCategory === "KnowledgeDocument"
+          ? "WorkspaceKnowledgeSource"
+          : "WorkspaceUser";
     const finalEntityType = entityType || defaultEntityType;
 
     const params = new URLSearchParams({
@@ -69,6 +83,22 @@ export class FilesClient extends BaseResourceClient {
     const extension = file.name.split(".").pop()?.toLowerCase() || "wav";
     const { url, path } = await this.getUploadLink(
       "Track",
+      entityId,
+      extension,
+      entityType,
+    );
+    await this.uploadToS3(file, url);
+    return { path, name: file.name };
+  }
+
+  async uploadKnowledgeDocument(
+    file: { name: string } & Blob,
+    entityId?: string,
+    entityType = "WorkspaceKnowledgeSource",
+  ): Promise<{ path: string; name: string }> {
+    const extension = file.name.split(".").pop()?.toLowerCase() || "pdf";
+    const { url, path } = await this.getUploadLink(
+      "KnowledgeDocument",
       entityId,
       extension,
       entityType,
