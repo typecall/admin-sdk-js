@@ -48,11 +48,6 @@ export const ChannelAiAgentSchema = z.object({
   instructions_messages: z.string().nullable().optional(),
 });
 
-export const ChannelUserAssignmentSchema = z.object({
-  id: z.string(),
-  role: z.string(),
-});
-
 export const ChannelAgentAssignmentSchema = z.object({
   id: z.string(),
   instructions: z.string().nullable().optional(),
@@ -72,7 +67,6 @@ export const CreateChannelRequestSchema = z.object({
     .optional(),
   outgoing_call_mappings: z.array(ChannelOutgoingCallMappingSchema).optional(),
   ai_agent: ChannelAiAgentSchema.nullable().optional(),
-  users: z.array(ChannelUserAssignmentSchema).optional(),
   agents: z.array(ChannelAgentAssignmentSchema).optional(),
 });
 
@@ -81,7 +75,6 @@ export type CreateChannelRequest = z.infer<typeof CreateChannelRequestSchema>;
 export const UpdateChannelRequestSchema = CreateChannelRequestSchema.partial();
 export type UpdateChannelRequest = z.infer<typeof UpdateChannelRequestSchema>;
 
-export type ChannelUserAssignment = z.infer<typeof ChannelUserAssignmentSchema>;
 export type ChannelAgentAssignment = z.infer<
   typeof ChannelAgentAssignmentSchema
 >;

@@ -5,6 +5,7 @@ import { AgentsClient } from "./client/agents.js";
 import { UsersClient } from "./client/users.js";
 import { ChannelsClient } from "./client/channels.js";
 import { ChannelNumbersClient } from "./client/channel_numbers.js";
+import { ChannelUsersClient } from "./client/channel_users.js";
 import { PhonesClient } from "./client/phones.js";
 import { PhoneNumbersClient } from "./client/phone_numbers.js";
 import { BusinessHoursClient } from "./client/business_hours.js";
@@ -47,6 +48,7 @@ export class WorkspaceRestClient implements RestTransport {
   readonly users: UsersClient;
   readonly channels: ChannelsClient;
   readonly channelNumbers: ChannelNumbersClient;
+  readonly channelUsers: ChannelUsersClient;
   readonly phones: PhonesClient;
   readonly phoneNumbers: PhoneNumbersClient;
   readonly businessHours: BusinessHoursClient;
@@ -78,6 +80,7 @@ export class WorkspaceRestClient implements RestTransport {
     this.users = new UsersClient(this);
     this.channels = new ChannelsClient(this);
     this.channelNumbers = new ChannelNumbersClient(this);
+    this.channelUsers = new ChannelUsersClient(this);
     this.phones = new PhonesClient(this);
     this.phoneNumbers = new PhoneNumbersClient(this);
     this.businessHours = new BusinessHoursClient(this);
@@ -104,6 +107,7 @@ export class WorkspaceRestClient implements RestTransport {
     this.users.clearCache();
     this.channels.clearCache();
     this.channelNumbers.clearCache();
+    this.channelUsers.clearCache();
     this.phones.clearCache();
     this.phoneNumbers.clearCache();
     this.businessHours.clearCache();

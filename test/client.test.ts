@@ -8,6 +8,10 @@ import {
 import { CreateAgentRequestSchema } from "../src/fabric/services/rest/dto/agent";
 import { CreateAutomationRequestSchema } from "../src/fabric/services/rest/dto/automation";
 import { CreateChannelRequestSchema } from "../src/fabric/services/rest/dto/channel";
+import {
+  CreateChannelUserRequestSchema,
+  UpdateChannelUserRequestSchema,
+} from "../src/fabric/services/rest/dto/channel_user";
 import { CreateIntegrationRequestSchema } from "../src/fabric/services/rest/dto/integration";
 import { CreateKnowledgeSourceRequestSchema } from "../src/fabric/services/rest/dto/knowledge_source";
 import { ApproveServiceAccountCodeRequestSchema } from "../src/fabric/services/rest/dto/service_account";
@@ -2439,5 +2443,139 @@ describe("TypecallAdmin", () => {
 
     await client.webWidgets.delete("ww-2");
     expect(client.webWidgets.find("ww-2")).toBeUndefined();
+  });
+
+  it("caches channel users and supports CRUD, client-side filtering, and workspace cache reset", async () => {
+    const mockChannelUsers = [
+      {
+        id: "cu-1",
+        workspace_id: "ws_1",
+        channel_id: "ch-1",
+        user_id: "usr-1",
+        role: "Admin",
+        created_at: "2026-12-26T10:00:00.000Z",
+        updated_at: "2026-12-26T10:00:00.000Z",
+        deleted_at: null,
+      },
+      {
+        id: "cu-2",
+        workspace_id: "ws_1",
+        channel_id: "ch-1",
+        user_id: "usr-2",
+        role: "Member",
+        created_at: "2026-12-26T10:00:00.000Z",
+        updated_at: "2026-12-26T10:00:00.000Z",
+        deleted_at: null,
+      },
+      {
+        id: "cu-3",
+        workspace_id: "ws_1",
+        channel_id: "ch-2",
+        user_id: "usr-1",
+        role: "Member",
+        created_at: "2026-12-26T10:00:00.000Z",
+        updated_at: "2026-12-26T10:00:00.000Z",
+        deleted_at: null,
+      },
+    ];
+
+    let listFetches = 0;
+    const mockFetch = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
+        if (
+          url.endsWith("/channel-users") &&
+          (!init?.method || init.method === "GET")
+        ) {
+          listFetches++;
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: mockChannelUsers }),
+          };
+        }
+        if (url.endsWith("/channel-users") && init?.method === "POST") {
+          const body = JSON.parse(init.body as string);
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              data: {
+                id: "cu-4",
+                workspace_id: "ws_1",
+                channel_id: body.channel_id,
+                user_id: body.user_id,
+                role: body.role ?? "Member",
+                created_at: "2026-12-26T11:00:00.000Z",
+                updated_at: "2026-12-26T11:00:00.000Z",
+                deleted_at: null,
+              },
+            }),
+          };
+        }
+        if (url.endsWith("/channel-users/cu-4") && init?.method === "PATCH") {
+          const body = JSON.parse(init.body as string);
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: {
+                id: "cu-4",
+                workspace_id: "ws_1",
+                channel_id: "ch-2",
+                user_id: "usr-2",
+                role: body.role,
+                created_at: "2026-12-26T11:00:00.000Z",
+                updated_at: "2026-12-26T11:05:00.000Z",
+                deleted_at: null,
+              },
+            }),
+          };
+        }
+        if (url.endsWith("/channel-users/cu-4") && init?.method === "DELETE") {
+          return { ok: true, status: 204 };
+        }
+        throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${url}`);
+      });
+
+    const client = new TypecallAdmin({
+      accessToken: "test_jwt",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    await client.channelUsers.load();
+    await client.channelUsers.listAll();
+    expect(listFetches).toBe(1);
+    expect(client.channelUsers.all()).toHaveLength(3);
+    expect(client.channelUsers.forChannel("ch-1")).toHaveLength(2);
+    expect(client.channelUsers.forUser("usr-1")).toHaveLength(2);
+    expect(client.channelUsers.findByChannelAndUser("ch-1", "usr-1")?.id).toBe(
+      "cu-1",
+    );
+
+    const createPayload = CreateChannelUserRequestSchema.parse({
+      channel_id: "ch-2",
+      user_id: "usr-2",
+      role: "Member",
+    });
+    const created = await client.channelUsers.create(createPayload);
+    expect(created.id).toBe("cu-4");
+    expect(client.channelUsers.forChannel("ch-2")).toHaveLength(2);
+
+    const updatePayload = UpdateChannelUserRequestSchema.parse({
+      role: "Admin",
+    });
+    const updated = await client.channelUsers.update("cu-4", updatePayload);
+    expect(updated.role).toBe("Admin");
+    expect(client.channelUsers.find("cu-4")?.role).toBe("Admin");
+
+    await client.channelUsers.delete("cu-4");
+    expect(client.channelUsers.find("cu-4")).toBeUndefined();
+
+    // Switching workspace clears channelUsers cache
+    client.setWorkspaceId("ws_2");
+    expect(client.channelUsers.loaded).toBe(false);
+    expect(client.channelUsers.all()).toEqual([]);
   });
 });

@@ -113,6 +113,9 @@ export class TypecallAdmin {
   get channelNumbers() {
     return this.restClient.channelNumbers;
   }
+  get channelUsers() {
+    return this.restClient.channelUsers;
+  }
   get phones() {
     return this.restClient.phones;
   }
