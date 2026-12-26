@@ -133,3 +133,23 @@ export const UpdateAutomationRequestSchema =
 export type UpdateAutomationRequest = z.infer<
   typeof UpdateAutomationRequestSchema
 >;
+
+export interface TestAutomationRequest {
+  sample_payload?: Record<string, unknown>;
+}
+
+export interface TestAutomationResponse {
+  status_code: number;
+  status_text: string;
+  request: {
+    method: string;
+    url: string;
+    headers: Record<string, string>;
+    body: unknown;
+  };
+  response: {
+    status_code: number;
+    headers: Record<string, string>;
+    body: string;
+  };
+}

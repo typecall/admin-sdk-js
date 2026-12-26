@@ -9,6 +9,7 @@ import {
   type ConflictType,
   type EntityReference,
   type InUseConflict,
+  type SoleOwnerConflict,
 } from "./errors.js";
 import type { RestTransport } from "./client/base.js";
 import { AgentsClient } from "./client/agents.js";
@@ -254,4 +255,10 @@ export {
   isNotFoundError,
   isConflictError,
 };
-export type { ConflictReason, ConflictType, EntityReference, InUseConflict };
+export type {
+  ConflictReason,
+  ConflictType,
+  EntityReference,
+  InUseConflict,
+  SoleOwnerConflict,
+};

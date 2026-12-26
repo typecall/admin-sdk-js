@@ -3111,4 +3111,80 @@ describe("TypecallAdmin", () => {
     await client.workspace.transferOwnership("usr-2");
     expect(mockFetch).toHaveBeenCalledOnce();
   });
+
+  it("supports workspace.leave() with SoleOwner 409 conflict and automations.test()", async () => {
+    let leaveAttempts = 0;
+    const mockFetch = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
+        if (url.endsWith("/workspace/leave") && init?.method === "POST") {
+          leaveAttempts++;
+          if (leaveAttempts === 1) {
+            return {
+              ok: false,
+              status: 409,
+              statusText: "Conflict",
+              text: async () =>
+                JSON.stringify({
+                  conflict_type: "SoleOwner",
+                  conflict: {},
+                }),
+            };
+          }
+          return { ok: true, status: 204 };
+        }
+        if (
+          url.endsWith("/automations/auto-1/test") &&
+          init?.method === "POST"
+        ) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: {
+                status_code: 200,
+                status_text: "OK",
+                request: {
+                  method: "POST",
+                  url: "https://hooks.example.com/test",
+                  headers: { "Content-Type": "application/json" },
+                  body: { event: "ChannelUpserted", test: true },
+                },
+                response: {
+                  status_code: 200,
+                  headers: { "content-type": "application/json" },
+                  body: '{"ok":true}',
+                },
+              },
+            }),
+          };
+        }
+        throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${url}`);
+      });
+
+    const client = new TypecallAdmin({
+      accessToken: "test_jwt",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    let soleOwnerErr: unknown;
+    try {
+      await client.workspace.leave();
+    } catch (err) {
+      soleOwnerErr = err;
+    }
+    expect(isConflictError(soleOwnerErr)).toBe(true);
+    expect((soleOwnerErr as ConflictError).reason).toEqual({
+      conflict_type: "SoleOwner",
+      conflict: {},
+    });
+
+    await client.workspace.leave();
+    expect(leaveAttempts).toBe(2);
+
+    const testResult = await client.automations.test("auto-1");
+    expect(testResult.status_code).toBe(200);
+    expect(testResult.response.body).toBe('{"ok":true}');
+  });
 });

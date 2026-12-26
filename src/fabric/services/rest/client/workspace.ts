@@ -60,6 +60,13 @@ export class WorkspaceClient extends BaseResourceClient {
     });
   }
 
+  async leave(): Promise<void> {
+    await this.transport.request<void>("/workspace/leave", {
+      method: "POST",
+    });
+    this.clearCache();
+  }
+
   override clearCache(): void {
     super.clearCache();
     this.cachedProfile = null;

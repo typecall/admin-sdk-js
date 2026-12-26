@@ -1,6 +1,8 @@
 import type { Automation } from "../../../domains/workspace/automation.js";
 import type {
   CreateAutomationRequest,
+  TestAutomationRequest,
+  TestAutomationResponse,
   UpdateAutomationRequest,
 } from "../dto/automation.js";
 import { BaseResourceClient } from "./base.js";
@@ -47,10 +49,7 @@ export class AutomationsClient extends BaseResourceClient<Automation> {
     return item;
   }
 
-  async update(
-    id: string,
-    data: UpdateAutomationRequest,
-  ): Promise<Automation> {
+  async update(id: string, data: UpdateAutomationRequest): Promise<Automation> {
     const item = await this.transport.requestData<Automation>(
       `/automations/${id}`,
       {
@@ -69,6 +68,19 @@ export class AutomationsClient extends BaseResourceClient<Automation> {
     });
     this.removeItem(id);
     this.bump();
+  }
+
+  async test(
+    id: string,
+    data?: TestAutomationRequest,
+  ): Promise<TestAutomationResponse> {
+    return this.transport.requestData<TestAutomationResponse>(
+      `/automations/${id}/test`,
+      {
+        method: "POST",
+        body: JSON.stringify(data ?? {}),
+      },
+    );
   }
 
   active(): Automation[] {

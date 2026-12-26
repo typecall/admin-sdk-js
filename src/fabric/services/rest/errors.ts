@@ -1,6 +1,6 @@
 import type { EntityType } from "../../common/entity.js";
 
-export type ConflictType = "InUse";
+export type ConflictType = "InUse" | "SoleOwner";
 
 export interface EntityReference {
   entity_type: EntityType;
@@ -11,10 +11,17 @@ export interface InUseConflict {
   references: EntityReference[];
 }
 
-export type ConflictReason = {
-  conflict_type: "InUse";
-  conflict: InUseConflict;
-};
+export type SoleOwnerConflict = Record<string, never>;
+
+export type ConflictReason =
+  | {
+      conflict_type: "InUse";
+      conflict: InUseConflict;
+    }
+  | {
+      conflict_type: "SoleOwner";
+      conflict: SoleOwnerConflict;
+    };
 
 export class RestError extends Error {
   readonly status: number;
@@ -67,6 +74,14 @@ export function parseConflictReason(body?: string): ConflictReason | undefined {
       parsed.conflict &&
       typeof parsed.conflict === "object" &&
       Array.isArray((parsed.conflict as { references?: unknown }).references)
+    ) {
+      return parsed as ConflictReason;
+    }
+    if (
+      parsed &&
+      parsed.conflict_type === "SoleOwner" &&
+      parsed.conflict &&
+      typeof parsed.conflict === "object"
     ) {
       return parsed as ConflictReason;
     }
