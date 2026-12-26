@@ -1,6 +1,6 @@
 import type { Subscription } from "../../../domains/workspace/subscription.js";
 import type {
-  PlanCatalogEntry,
+  CreateSubscriptionRequest,
   SubscriptionChangePreview,
   SubscriptionChangeResponse,
   SubscriptionChangeTiming,
@@ -11,22 +11,6 @@ import { BaseResourceClient } from "./base.js";
 
 export class SubscriptionsClient extends BaseResourceClient {
   private cachedSubscription: Subscription | null = null;
-  private cachedPlans: PlanCatalogEntry[] | null = null;
-
-  async plans(force = false): Promise<PlanCatalogEntry[]> {
-    if (this.cachedPlans && !force) {
-      return this.cachedPlans;
-    }
-    const entries =
-      await this.transport.requestData<PlanCatalogEntry[]>("/plans");
-    this.cachedPlans = entries;
-    this.bump();
-    return entries;
-  }
-
-  currentPlans(): PlanCatalogEntry[] | null {
-    return this.cachedPlans;
-  }
 
   async get(force = false): Promise<Subscription> {
     if (this.cachedSubscription && !force) {
@@ -44,6 +28,19 @@ export class SubscriptionsClient extends BaseResourceClient {
 
   current(): Subscription | null {
     return this.cachedSubscription;
+  }
+
+  async create(data: CreateSubscriptionRequest): Promise<Subscription> {
+    const sub = await this.transport.requestData<Subscription>(
+      "/subscription",
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+      },
+    );
+    this.cachedSubscription = sub;
+    this.bump();
+    return sub;
   }
 
   previewChange(
@@ -105,6 +102,5 @@ export class SubscriptionsClient extends BaseResourceClient {
   override clearCache(): void {
     super.clearCache();
     this.cachedSubscription = null;
-    this.cachedPlans = null;
   }
 }

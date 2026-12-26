@@ -4,24 +4,18 @@ import type {
   Subscription,
   SubscriptionIntervalUnit,
 } from "../../../domains/workspace/subscription.js";
+import { TrialPlanSchema } from "./workspace.js";
 
-export interface PlanIntervalPricing {
-  code: string;
-  unit_price: number;
-}
+export const CreateSubscriptionRequestSchema = z.object({
+  provider_type: z.string().min(1),
+  provider_id: z.string().min(1),
+  plan: TrialPlanSchema,
+  seats: z.number().int().min(1).max(100),
+});
 
-export interface PlanCatalogEntry {
-  code: string;
-  name: string;
-  tier: "essential" | "pro" | (string & {});
-  currency: string;
-  trial_days: number;
-  reminder_days_before_end: number;
-  intervals: {
-    monthly: PlanIntervalPricing;
-    yearly: PlanIntervalPricing;
-  };
-}
+export type CreateSubscriptionRequest = z.infer<
+  typeof CreateSubscriptionRequestSchema
+>;
 
 export const SubscriptionPlanChangeRequestSchema = z.object({
   plan_code: z.string().min(1),

@@ -4,7 +4,10 @@ import {
   CreateWorkspaceRequestSchema,
   UpdateWorkspaceRequestSchema,
 } from "../src/fabric/services/rest/dto/workspace";
-import { SubscriptionPlanChangeRequestSchema } from "../src/fabric/services/rest/dto/subscription";
+import {
+  CreateSubscriptionRequestSchema,
+  SubscriptionPlanChangeRequestSchema,
+} from "../src/fabric/services/rest/dto/subscription";
 import { PayInvoiceRequestSchema } from "../src/fabric/services/rest/dto/invoice";
 
 function createMockClient(
@@ -31,9 +34,13 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 describe("Billing, Subscriptions, PaymentMethods, Invoices & Payments", () => {
-  it("validates updated workspace billing DTO schemas", () => {
+  it("validates updated workspace and subscription billing DTO schemas", () => {
     expect(
-      CreateWorkspaceRequestSchema.parse({
+      CreateWorkspaceRequestSchema.parse({ name: "My Workspace" }).name,
+    ).toBe("My Workspace");
+
+    expect(
+      CreateSubscriptionRequestSchema.parse({
         provider_type: "stripe",
         provider_id: "pm_123",
         plan: "EssentialMonthly",
@@ -60,7 +67,7 @@ describe("Billing, Subscriptions, PaymentMethods, Invoices & Payments", () => {
     ).toBe("card_1");
   });
 
-  it("supports plans, preview, change, upcomingInvoice, cancel, and resume on SubscriptionsClient", async () => {
+  it("supports create, preview, change, upcomingInvoice, cancel, and resume on SubscriptionsClient", async () => {
     const subPayload = {
       id: "sub_1",
       workspace_id: "ws_1",
@@ -78,23 +85,11 @@ describe("Billing, Subscriptions, PaymentMethods, Invoices & Payments", () => {
     };
 
     const { client, fetchMock } = createMockClient(async (url, init) => {
-      if (url.endsWith("/plans")) {
-        return jsonResponse({
-          data: [
-            {
-              code: "essential",
-              name: "Essential",
-              tier: "essential",
-              currency: "EUR",
-              trial_days: 7,
-              reminder_days_before_end: 2,
-              intervals: {
-                monthly: { code: "EssentialMonthly", unit_price: 18 },
-                yearly: { code: "EssentialYearly", unit_price: 180 },
-              },
-            },
-          ],
-        });
+      if (url.endsWith("/subscription") && init?.method === "POST") {
+        return jsonResponse(
+          { data: { ...subPayload, status: "Trialing" } },
+          201,
+        );
       }
       if (url.endsWith("/subscription/preview") && init?.method === "POST") {
         return jsonResponse({
@@ -148,9 +143,14 @@ describe("Billing, Subscriptions, PaymentMethods, Invoices & Payments", () => {
       return jsonResponse({ data: subPayload });
     });
 
-    const plans = await client.subscriptions.plans();
-    expect(plans).toHaveLength(1);
-    expect(client.subscriptions.currentPlans()).toHaveLength(1);
+    const created = await client.subscriptions.create({
+      provider_type: "stripe",
+      provider_id: "pm_verified",
+      plan: "ProMonthly",
+      seats: 1,
+    });
+    expect(created.status).toBe("Trialing");
+    expect(client.subscriptions.current()?.id).toBe("sub_1");
 
     const preview = await client.subscriptions.previewChange({
       plan_code: "ProMonthly",
