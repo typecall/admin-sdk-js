@@ -4,6 +4,7 @@ import type { RestTransport } from "./client/base.js";
 import { AgentsClient } from "./client/agents.js";
 import { UsersClient } from "./client/users.js";
 import { ChannelsClient } from "./client/channels.js";
+import { ChannelAgentsClient } from "./client/channel_agents.js";
 import { ChannelNumbersClient } from "./client/channel_numbers.js";
 import { ChannelUsersClient } from "./client/channel_users.js";
 import { PhonesClient } from "./client/phones.js";
@@ -21,9 +22,12 @@ import { SubscriptionsClient } from "./client/subscriptions.js";
 import { AnalyticsClient } from "./client/analytics.js";
 import { AutomationsClient } from "./client/automations.js";
 import { IntegrationsClient } from "./client/integrations.js";
+import { IntegrationChannelsClient } from "./client/integration_channels.js";
 import { KnowledgeSourcesClient } from "./client/knowledge_sources.js";
+import { KnowledgeSourceChannelsClient } from "./client/knowledge_source_channels.js";
 import { ServiceAccountsClient } from "./client/service_accounts.js";
 import { WallboardsClient } from "./client/wallboards.js";
+import { WallboardChannelsClient } from "./client/wallboard_channels.js";
 import { WebWidgetsClient } from "./client/web_widgets.js";
 
 export type RefreshTokenFn = () => Promise<string | void | undefined>;
@@ -47,6 +51,7 @@ export class WorkspaceRestClient implements RestTransport {
   readonly agents: AgentsClient;
   readonly users: UsersClient;
   readonly channels: ChannelsClient;
+  readonly channelAgents: ChannelAgentsClient;
   readonly channelNumbers: ChannelNumbersClient;
   readonly channelUsers: ChannelUsersClient;
   readonly phones: PhonesClient;
@@ -64,9 +69,12 @@ export class WorkspaceRestClient implements RestTransport {
   readonly analytics: AnalyticsClient;
   readonly automations: AutomationsClient;
   readonly integrations: IntegrationsClient;
+  readonly integrationChannels: IntegrationChannelsClient;
   readonly knowledgeSources: KnowledgeSourcesClient;
+  readonly knowledgeSourceChannels: KnowledgeSourceChannelsClient;
   readonly serviceAccounts: ServiceAccountsClient;
   readonly wallboards: WallboardsClient;
+  readonly wallboardChannels: WallboardChannelsClient;
   readonly webWidgets: WebWidgetsClient;
 
   constructor(config: WorkspaceRestClientConfig) {
@@ -79,6 +87,7 @@ export class WorkspaceRestClient implements RestTransport {
     this.agents = new AgentsClient(this);
     this.users = new UsersClient(this);
     this.channels = new ChannelsClient(this);
+    this.channelAgents = new ChannelAgentsClient(this);
     this.channelNumbers = new ChannelNumbersClient(this);
     this.channelUsers = new ChannelUsersClient(this);
     this.phones = new PhonesClient(this);
@@ -96,9 +105,12 @@ export class WorkspaceRestClient implements RestTransport {
     this.analytics = new AnalyticsClient(this);
     this.automations = new AutomationsClient(this);
     this.integrations = new IntegrationsClient(this);
+    this.integrationChannels = new IntegrationChannelsClient(this);
     this.knowledgeSources = new KnowledgeSourcesClient(this);
+    this.knowledgeSourceChannels = new KnowledgeSourceChannelsClient(this);
     this.serviceAccounts = new ServiceAccountsClient(this);
     this.wallboards = new WallboardsClient(this);
+    this.wallboardChannels = new WallboardChannelsClient(this);
     this.webWidgets = new WebWidgetsClient(this);
   }
 
@@ -106,6 +118,7 @@ export class WorkspaceRestClient implements RestTransport {
     this.agents.clearCache();
     this.users.clearCache();
     this.channels.clearCache();
+    this.channelAgents.clearCache();
     this.channelNumbers.clearCache();
     this.channelUsers.clearCache();
     this.phones.clearCache();
@@ -122,9 +135,12 @@ export class WorkspaceRestClient implements RestTransport {
     this.subscriptions.clearCache();
     this.automations.clearCache();
     this.integrations.clearCache();
+    this.integrationChannels.clearCache();
     this.knowledgeSources.clearCache();
+    this.knowledgeSourceChannels.clearCache();
     this.serviceAccounts.clearCache();
     this.wallboards.clearCache();
+    this.wallboardChannels.clearCache();
     this.webWidgets.clearCache();
   }
 

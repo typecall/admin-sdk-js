@@ -30,7 +30,6 @@ export const WallboardWidgetSchema = z.discriminatedUnion("widget_type", [
 
 export const CreateWallboardRequestSchema = z.object({
   name: z.string().min(1, "Name is required").max(255),
-  channel_ids: z.array(z.string().uuid()).min(1, "At least one channel is required"),
   timezone: z.string().min(1, "Timezone is required"),
   theme: WallboardThemeSchema.optional(),
   time_range: WallboardTimeRangeSchema.optional(),

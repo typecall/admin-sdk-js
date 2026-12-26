@@ -3,7 +3,6 @@ import type {
   IntegrationPlatform,
   IntegrationSettings,
 } from "../../../domains/workspace/integration.js";
-import type { ContactChannelRole } from "../../../domains/workspace/contact_channel.js";
 
 export const IntegrationPlatformSchema = z.enum(["WhatsApp", "Notion"]);
 
@@ -23,18 +22,6 @@ export const NotionSettingsSchema = z.object({
   refresh_token: z.string().nullable().optional(),
 });
 
-export const ContactChannelRoleSchema = z.enum(["Owner", "Editor", "Viewer"]);
-
-export const IntegrationChannelAssignmentSchema = z.object({
-  id: z.string().min(1, "Channel ID is required"),
-  role: ContactChannelRoleSchema,
-});
-
-export type IntegrationChannelAssignment = {
-  id: string;
-  role: ContactChannelRole;
-};
-
 /**
  * REST response shape returned by `GET/POST/PATCH /integrations`.
  */
@@ -44,7 +31,6 @@ export type RestIntegration = {
   platform: IntegrationPlatform;
   first_contact_at?: string | null;
   is_active: boolean;
-  channels: IntegrationChannelAssignment[];
   created_at: string;
   updated_at: string;
 } & IntegrationSettings;
@@ -55,14 +41,12 @@ export const CreateIntegrationRequestSchema = z.discriminatedUnion("platform", [
     is_active: z.boolean().optional(),
     settings_type: z.literal("WhatsApp").optional(),
     settings: WhatsAppSettingsSchema,
-    channels: z.array(IntegrationChannelAssignmentSchema).optional(),
   }),
   z.object({
     platform: z.literal("Notion"),
     is_active: z.boolean().optional(),
     settings_type: z.literal("Notion").optional(),
     settings: NotionSettingsSchema,
-    channels: z.array(IntegrationChannelAssignmentSchema).optional(),
   }),
 ]);
 
@@ -76,7 +60,6 @@ export const UpdateIntegrationRequestSchema = z.object({
   settings: z
     .union([WhatsAppSettingsSchema.partial(), NotionSettingsSchema.partial()])
     .optional(),
-  channels: z.array(IntegrationChannelAssignmentSchema).optional(),
 });
 
 export type UpdateIntegrationRequest = z.infer<

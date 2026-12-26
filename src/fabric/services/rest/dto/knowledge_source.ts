@@ -32,7 +32,10 @@ export const KnowledgeSourceContentTypeSchema = z.enum([
 
 export const KnowledgeSourceArticleContentSchema = z.object({
   document: z.custom<RichTextDocument>(
-    (val) => typeof val === "object" && val !== null && Array.isArray((val as RichTextDocument).blocks),
+    (val) =>
+      typeof val === "object" &&
+      val !== null &&
+      Array.isArray((val as RichTextDocument).blocks),
     "A valid RichTextDocument is required",
   ),
 });
@@ -79,7 +82,6 @@ const BaseCreateKnowledgeSourceFields = {
   sync_frequency: KnowledgeSourceSyncFrequencySchema.optional(),
   parent_id: z.string().uuid().nullable().optional(),
   position: z.number().int().min(0).optional(),
-  channel_ids: z.array(z.string().uuid()).optional(),
 };
 
 export const CreateKnowledgeSourceRequestSchema = z.discriminatedUnion(
@@ -127,7 +129,6 @@ export const UpdateKnowledgeSourceRequestSchema = z.object({
       KnowledgeSourceFileContentSchema,
     ])
     .optional(),
-  channel_ids: z.array(z.string().uuid()).optional(),
 });
 
 export type UpdateKnowledgeSourceRequest = z.infer<

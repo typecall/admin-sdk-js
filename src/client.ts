@@ -110,6 +110,9 @@ export class TypecallAdmin {
   get channels() {
     return this.restClient.channels;
   }
+  get channelAgents() {
+    return this.restClient.channelAgents;
+  }
   get channelNumbers() {
     return this.restClient.channelNumbers;
   }
@@ -168,14 +171,23 @@ export class TypecallAdmin {
   get integrations() {
     return this.restClient.integrations;
   }
+  get integrationChannels() {
+    return this.restClient.integrationChannels;
+  }
   get knowledgeSources() {
     return this.restClient.knowledgeSources;
+  }
+  get knowledgeSourceChannels() {
+    return this.restClient.knowledgeSourceChannels;
   }
   get serviceAccounts() {
     return this.restClient.serviceAccounts;
   }
   get wallboards() {
     return this.restClient.wallboards;
+  }
+  get wallboardChannels() {
+    return this.restClient.wallboardChannels;
   }
   get webWidgets() {
     return this.restClient.webWidgets;

@@ -9,13 +9,23 @@ import { CreateAgentRequestSchema } from "../src/fabric/services/rest/dto/agent"
 import { CreateAutomationRequestSchema } from "../src/fabric/services/rest/dto/automation";
 import { CreateChannelRequestSchema } from "../src/fabric/services/rest/dto/channel";
 import {
+  CreateChannelAgentRequestSchema,
+  UpdateChannelAgentRequestSchema,
+} from "../src/fabric/services/rest/dto/channel_agent";
+import {
   CreateChannelUserRequestSchema,
   UpdateChannelUserRequestSchema,
 } from "../src/fabric/services/rest/dto/channel_user";
 import { CreateIntegrationRequestSchema } from "../src/fabric/services/rest/dto/integration";
+import {
+  CreateIntegrationChannelRequestSchema,
+  UpdateIntegrationChannelRequestSchema,
+} from "../src/fabric/services/rest/dto/integration_channel";
 import { CreateKnowledgeSourceRequestSchema } from "../src/fabric/services/rest/dto/knowledge_source";
+import { CreateKnowledgeSourceChannelRequestSchema } from "../src/fabric/services/rest/dto/knowledge_source_channel";
 import { ApproveServiceAccountCodeRequestSchema } from "../src/fabric/services/rest/dto/service_account";
 import { CreateWallboardRequestSchema } from "../src/fabric/services/rest/dto/wallboard";
+import { CreateWallboardChannelRequestSchema } from "../src/fabric/services/rest/dto/wallboard_channel";
 import { CreateWebWidgetRequestSchema } from "../src/fabric/services/rest/dto/web_widget";
 
 describe("TypecallAdmin", () => {
@@ -1535,17 +1545,9 @@ describe("TypecallAdmin", () => {
     expect(client.agents.find("ag-3")).toBeUndefined();
   });
 
-  it("supports channel agent assignments with per-channel instructions", async () => {
+  it("supports creating channels without legacy nested user or agent arrays", async () => {
     const payload = CreateChannelRequestSchema.parse({
       name: "Support",
-      agents: [
-        {
-          id: "ag-1",
-          instructions: "General support instructions",
-          instructions_voice: "Speak concisely",
-          instructions_messages: "Include helpful links",
-        },
-      ],
     });
 
     const mockFetch = vi
@@ -1553,7 +1555,7 @@ describe("TypecallAdmin", () => {
       .mockImplementation(async (url: string, init?: RequestInit) => {
         if (url.endsWith("/channels") && init?.method === "POST") {
           const body = JSON.parse(init.body as string);
-          expect(body.agents).toEqual(payload.agents);
+          expect(body).toEqual({ name: "Support" });
           return {
             ok: true,
             status: 201,
@@ -1568,7 +1570,7 @@ describe("TypecallAdmin", () => {
                 incoming_call_distribution: [],
                 outgoing_call_mappings: [],
                 users: [],
-                agents: body.agents,
+                agents: [],
                 numbers: [],
                 created_at: "2026-11-27T12:00:00.000Z",
                 updated_at: "2026-11-27T12:00:00.000Z",
@@ -1587,7 +1589,7 @@ describe("TypecallAdmin", () => {
 
     const created = await client.channels.create(payload);
     expect(created.id).toBe("ch-1");
-    expect(created.agents).toHaveLength(1);
+    expect(created.name).toBe("Support");
   });
 
   it("caches automations and supports search, active filtering, creation, update, and deletion", async () => {
@@ -1759,7 +1761,7 @@ describe("TypecallAdmin", () => {
     expect(client.automations.find("auto-3")).toBeUndefined();
   });
 
-  it("caches integrations and supports WhatsApp and Notion CRUD with settings_type and channel assignments", async () => {
+  it("caches integrations and supports WhatsApp and Notion CRUD with settings_type", async () => {
     const mockIntegrations = [
       {
         id: "int-1",
@@ -1773,7 +1775,6 @@ describe("TypecallAdmin", () => {
           access_token: "token-abc",
           verify_token: "verify-xyz",
         },
-        channels: [{ id: "ch-1", role: "Owner" }],
         created_at: "2026-11-27T10:00:00.000Z",
         updated_at: "2026-11-27T10:00:00.000Z",
       },
@@ -1868,7 +1869,6 @@ describe("TypecallAdmin", () => {
         access_token: "token-999",
         verify_token: "verify-999",
       },
-      channels: [{ id: "ch-2", role: "Editor" }],
     });
     const created = await client.integrations.create(createPayload);
     expect(created.id).toBe("int-2");
@@ -1890,10 +1890,8 @@ describe("TypecallAdmin", () => {
 
     const updated = await client.integrations.update("int-2", {
       is_active: false,
-      channels: [{ id: "ch-2", role: "Viewer" }],
     });
     expect(updated.is_active).toBe(false);
-    expect(updated.channels).toEqual([{ id: "ch-2", role: "Viewer" }]);
 
     await client.integrations.delete("int-2");
     expect(client.integrations.find("int-2")).toBeUndefined();
@@ -2098,7 +2096,6 @@ describe("TypecallAdmin", () => {
       name: "Public Docs",
       content_type: "Website",
       sync_frequency: "Daily",
-      channel_ids: [channelId],
       content: { url: "https://docs.example.com" },
     });
     const created = await client.knowledgeSources.create(payload);
@@ -2280,7 +2277,6 @@ describe("TypecallAdmin", () => {
 
     const payload = CreateWallboardRequestSchema.parse({
       name: "Support Display",
-      channel_ids: [channelId],
       timezone: "UTC",
       theme: "Light",
       widgets: [
@@ -2577,5 +2573,422 @@ describe("TypecallAdmin", () => {
     client.setWorkspaceId("ws_2");
     expect(client.channelUsers.loaded).toBe(false);
     expect(client.channelUsers.all()).toEqual([]);
+  });
+
+  it("caches channel agents and supports CRUD, client-side filtering, and workspace cache reset", async () => {
+    const mockChannelAgents = [
+      {
+        id: "ca-1",
+        workspace_id: "ws_1",
+        channel_id: "ch-1",
+        agent_id: "ag-1",
+        instructions: "General instructions",
+        instructions_voice: "Voice instructions",
+        instructions_messages: null,
+        settings_voice: { allow_handoff: true },
+        settings_messages: { allow_handoff: false },
+        created_at: "2026-12-26T10:00:00.000Z",
+        updated_at: "2026-12-26T10:00:00.000Z",
+        deleted_at: null,
+      },
+    ];
+
+    let listFetches = 0;
+    const mockFetch = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
+        if (
+          url.endsWith("/channel-agents") &&
+          (!init?.method || init.method === "GET")
+        ) {
+          listFetches++;
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: mockChannelAgents }),
+          };
+        }
+        if (url.endsWith("/channel-agents") && init?.method === "POST") {
+          const body = JSON.parse(init.body as string);
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              data: {
+                id: "ca-2",
+                workspace_id: "ws_1",
+                channel_id: body.channel_id,
+                agent_id: body.agent_id,
+                instructions: body.instructions ?? null,
+                instructions_voice: body.instructions_voice ?? null,
+                instructions_messages: body.instructions_messages ?? null,
+                settings_voice: {
+                  allow_handoff: false,
+                  ...body.settings_voice,
+                },
+                settings_messages: {
+                  allow_handoff: false,
+                  ...body.settings_messages,
+                },
+                created_at: "2026-12-26T11:00:00.000Z",
+                updated_at: "2026-12-26T11:00:00.000Z",
+                deleted_at: null,
+              },
+            }),
+          };
+        }
+        if (url.endsWith("/channel-agents/ca-2") && init?.method === "PATCH") {
+          const body = JSON.parse(init.body as string);
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: {
+                id: "ca-2",
+                workspace_id: "ws_1",
+                channel_id: "ch-2",
+                agent_id: "ag-1",
+                instructions: body.instructions ?? null,
+                instructions_voice: null,
+                instructions_messages: null,
+                settings_voice: { allow_handoff: true },
+                settings_messages: { allow_handoff: false },
+                created_at: "2026-12-26T11:00:00.000Z",
+                updated_at: "2026-12-26T11:05:00.000Z",
+                deleted_at: null,
+              },
+            }),
+          };
+        }
+        if (url.endsWith("/channel-agents/ca-2") && init?.method === "DELETE") {
+          return { ok: true, status: 204 };
+        }
+        throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${url}`);
+      });
+
+    const client = new TypecallAdmin({
+      accessToken: "test_jwt",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    await client.channelAgents.load();
+    await client.channelAgents.listAll();
+    expect(listFetches).toBe(1);
+    expect(client.channelAgents.forChannel("ch-1")).toHaveLength(1);
+    expect(client.channelAgents.forAgent("ag-1")).toHaveLength(1);
+    expect(client.channelAgents.findByChannelAndAgent("ch-1", "ag-1")?.id).toBe(
+      "ca-1",
+    );
+
+    const createPayload = CreateChannelAgentRequestSchema.parse({
+      channel_id: "ch-2",
+      agent_id: "ag-1",
+      instructions: "Initial",
+      settings_voice: { allow_handoff: true },
+    });
+    const created = await client.channelAgents.create(createPayload);
+    expect(created.id).toBe("ca-2");
+    expect(client.channelAgents.forAgent("ag-1")).toHaveLength(2);
+
+    const updatePayload = UpdateChannelAgentRequestSchema.parse({
+      instructions: "Updated",
+    });
+    const updated = await client.channelAgents.update("ca-2", updatePayload);
+    expect(updated.instructions).toBe("Updated");
+
+    await client.channelAgents.delete("ca-2");
+    expect(client.channelAgents.find("ca-2")).toBeUndefined();
+
+    client.setWorkspaceId("ws_2");
+    expect(client.channelAgents.loaded).toBe(false);
+    expect(client.channelAgents.all()).toEqual([]);
+  });
+
+  it("caches knowledge source channels and supports create, delete, and client-side filtering", async () => {
+    const mockRecords = [
+      {
+        id: "ksc-1",
+        workspace_id: "ws_1",
+        knowledge_source_id: "ks-1",
+        channel_id: "ch-1",
+        created_at: "2026-12-26T10:00:00.000Z",
+        updated_at: "2026-12-26T10:00:00.000Z",
+        deleted_at: null,
+      },
+    ];
+
+    const mockFetch = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
+        if (
+          url.endsWith("/knowledge-source-channels") &&
+          (!init?.method || init.method === "GET")
+        ) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: mockRecords }),
+          };
+        }
+        if (
+          url.endsWith("/knowledge-source-channels") &&
+          init?.method === "POST"
+        ) {
+          const body = JSON.parse(init.body as string);
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              data: {
+                id: "ksc-2",
+                workspace_id: "ws_1",
+                knowledge_source_id: body.knowledge_source_id,
+                channel_id: body.channel_id,
+                created_at: "2026-12-26T11:00:00.000Z",
+                updated_at: "2026-12-26T11:00:00.000Z",
+                deleted_at: null,
+              },
+            }),
+          };
+        }
+        if (
+          url.endsWith("/knowledge-source-channels/ksc-2") &&
+          init?.method === "DELETE"
+        ) {
+          return { ok: true, status: 204 };
+        }
+        throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${url}`);
+      });
+
+    const client = new TypecallAdmin({
+      accessToken: "test_jwt",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    await client.knowledgeSourceChannels.load();
+    expect(
+      client.knowledgeSourceChannels.forKnowledgeSource("ks-1"),
+    ).toHaveLength(1);
+    expect(client.knowledgeSourceChannels.forChannel("ch-1")).toHaveLength(1);
+    expect(
+      client.knowledgeSourceChannels.findByKnowledgeSourceAndChannel(
+        "ks-1",
+        "ch-1",
+      )?.id,
+    ).toBe("ksc-1");
+
+    const payload = CreateKnowledgeSourceChannelRequestSchema.parse({
+      knowledge_source_id: "ks-1",
+      channel_id: "ch-2",
+    });
+    const created = await client.knowledgeSourceChannels.create(payload);
+    expect(created.id).toBe("ksc-2");
+    expect(
+      client.knowledgeSourceChannels.forKnowledgeSource("ks-1"),
+    ).toHaveLength(2);
+
+    await client.knowledgeSourceChannels.delete("ksc-2");
+    expect(client.knowledgeSourceChannels.find("ksc-2")).toBeUndefined();
+
+    client.setWorkspaceId("ws_2");
+    expect(client.knowledgeSourceChannels.all()).toEqual([]);
+  });
+
+  it("caches wallboard channels and supports create, delete, and client-side filtering", async () => {
+    const mockRecords = [
+      {
+        id: "wc-1",
+        workspace_id: "ws_1",
+        wallboard_id: "wb-1",
+        channel_id: "ch-1",
+        created_at: "2026-12-26T10:00:00.000Z",
+        updated_at: "2026-12-26T10:00:00.000Z",
+        deleted_at: null,
+      },
+    ];
+
+    const mockFetch = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
+        if (
+          url.endsWith("/wallboard-channels") &&
+          (!init?.method || init.method === "GET")
+        ) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: mockRecords }),
+          };
+        }
+        if (url.endsWith("/wallboard-channels") && init?.method === "POST") {
+          const body = JSON.parse(init.body as string);
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              data: {
+                id: "wc-2",
+                workspace_id: "ws_1",
+                wallboard_id: body.wallboard_id,
+                channel_id: body.channel_id,
+                created_at: "2026-12-26T11:00:00.000Z",
+                updated_at: "2026-12-26T11:00:00.000Z",
+                deleted_at: null,
+              },
+            }),
+          };
+        }
+        if (
+          url.endsWith("/wallboard-channels/wc-2") &&
+          init?.method === "DELETE"
+        ) {
+          return { ok: true, status: 204 };
+        }
+        throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${url}`);
+      });
+
+    const client = new TypecallAdmin({
+      accessToken: "test_jwt",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    await client.wallboardChannels.load();
+    expect(client.wallboardChannels.forWallboard("wb-1")).toHaveLength(1);
+    expect(client.wallboardChannels.forChannel("ch-1")).toHaveLength(1);
+    expect(
+      client.wallboardChannels.findByWallboardAndChannel("wb-1", "ch-1")?.id,
+    ).toBe("wc-1");
+
+    const payload = CreateWallboardChannelRequestSchema.parse({
+      wallboard_id: "wb-1",
+      channel_id: "ch-2",
+    });
+    const created = await client.wallboardChannels.create(payload);
+    expect(created.id).toBe("wc-2");
+    expect(client.wallboardChannels.forWallboard("wb-1")).toHaveLength(2);
+
+    await client.wallboardChannels.delete("wc-2");
+    expect(client.wallboardChannels.find("wc-2")).toBeUndefined();
+
+    client.setWorkspaceId("ws_2");
+    expect(client.wallboardChannels.all()).toEqual([]);
+  });
+
+  it("caches integration channels and supports CRUD and client-side filtering", async () => {
+    const mockRecords = [
+      {
+        id: "ic-1",
+        workspace_id: "ws_1",
+        integration_id: "int-1",
+        channel_id: "ch-1",
+        role: "Owner",
+        created_at: "2026-12-26T10:00:00.000Z",
+        updated_at: "2026-12-26T10:00:00.000Z",
+        deleted_at: null,
+      },
+    ];
+
+    const mockFetch = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
+        if (
+          url.endsWith("/integration-channels") &&
+          (!init?.method || init.method === "GET")
+        ) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: mockRecords }),
+          };
+        }
+        if (url.endsWith("/integration-channels") && init?.method === "POST") {
+          const body = JSON.parse(init.body as string);
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              data: {
+                id: "ic-2",
+                workspace_id: "ws_1",
+                integration_id: body.integration_id,
+                channel_id: body.channel_id,
+                role: body.role,
+                created_at: "2026-12-26T11:00:00.000Z",
+                updated_at: "2026-12-26T11:00:00.000Z",
+                deleted_at: null,
+              },
+            }),
+          };
+        }
+        if (
+          url.endsWith("/integration-channels/ic-2") &&
+          init?.method === "PATCH"
+        ) {
+          const body = JSON.parse(init.body as string);
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: {
+                id: "ic-2",
+                workspace_id: "ws_1",
+                integration_id: "int-1",
+                channel_id: "ch-2",
+                role: body.role,
+                created_at: "2026-12-26T11:00:00.000Z",
+                updated_at: "2026-12-26T11:05:00.000Z",
+                deleted_at: null,
+              },
+            }),
+          };
+        }
+        if (
+          url.endsWith("/integration-channels/ic-2") &&
+          init?.method === "DELETE"
+        ) {
+          return { ok: true, status: 204 };
+        }
+        throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${url}`);
+      });
+
+    const client = new TypecallAdmin({
+      accessToken: "test_jwt",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    await client.integrationChannels.load();
+    expect(client.integrationChannels.forIntegration("int-1")).toHaveLength(1);
+    expect(client.integrationChannels.forChannel("ch-1")).toHaveLength(1);
+    expect(
+      client.integrationChannels.findByIntegrationAndChannel("int-1", "ch-1")
+        ?.id,
+    ).toBe("ic-1");
+
+    const createPayload = CreateIntegrationChannelRequestSchema.parse({
+      integration_id: "int-1",
+      channel_id: "ch-2",
+      role: "Editor",
+    });
+    const created = await client.integrationChannels.create(createPayload);
+    expect(created.id).toBe("ic-2");
+
+    const updatePayload = UpdateIntegrationChannelRequestSchema.parse({
+      role: "Viewer",
+    });
+    const updated = await client.integrationChannels.update(
+      "ic-2",
+      updatePayload,
+    );
+    expect(updated.role).toBe("Viewer");
+
+    await client.integrationChannels.delete("ic-2");
+    expect(client.integrationChannels.find("ic-2")).toBeUndefined();
+
+    client.setWorkspaceId("ws_2");
+    expect(client.integrationChannels.all()).toEqual([]);
   });
 });
