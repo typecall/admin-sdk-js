@@ -2,6 +2,7 @@ import type { PaymentMethod } from "../../../domains/workspace/payment_method.js
 import type {
   CreatePaymentMethodRequest,
   CreatePaymentMethodUrlResponse,
+  PaymentMethodSetupIntent,
   ReplacePaymentMethodRequest,
 } from "../dto/payment_method.js";
 import { BaseResourceClient } from "./base.js";
@@ -78,6 +79,25 @@ export class PaymentMethodsClient extends BaseResourceClient<PaymentMethod> {
     this.setItem(item);
     this.bump();
     return item;
+  }
+
+  createSetupIntent(): Promise<PaymentMethodSetupIntent> {
+    return this.transport.requestData<PaymentMethodSetupIntent>(
+      "/payment-methods/setup-intents",
+      { method: "POST" },
+    );
+  }
+
+  getSetupIntent(id: string): Promise<PaymentMethodSetupIntent> {
+    return this.transport.requestData<PaymentMethodSetupIntent>(
+      `/payment-methods/setup-intents/${id}`,
+    );
+  }
+
+  async cancelSetupIntent(id: string): Promise<void> {
+    await this.transport.request<void>(`/payment-methods/setup-intents/${id}`, {
+      method: "DELETE",
+    });
   }
 
   createUrl(): Promise<CreatePaymentMethodUrlResponse> {

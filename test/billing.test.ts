@@ -294,4 +294,68 @@ describe("Billing, Subscriptions, PaymentMethods, Invoices & Payments", () => {
     expect(client.billing.payments.forInvoice("inv_1")).toHaveLength(1);
     expect(client.billing.payments.forInvoice("inv_other")).toHaveLength(0);
   });
+
+  it("supports createSetupIntent, getSetupIntent, and cancelSetupIntent on PaymentMethodsClient", async () => {
+    const { client, fetchMock } = createMockClient(async (url, init) => {
+      if (
+        url.endsWith("/payment-methods/setup-intents") &&
+        init?.method === "POST"
+      ) {
+        return jsonResponse(
+          {
+            data: {
+              id: "seti_1",
+              client_secret: "seti_1_secret",
+              status: "requires_payment_method",
+              payment_method_id: null,
+              card: null,
+              error_code: null,
+              error_message: null,
+            },
+          },
+          201,
+        );
+      }
+      if (
+        url.endsWith("/payment-methods/setup-intents/seti_1") &&
+        !init?.method
+      ) {
+        return jsonResponse({
+          data: {
+            id: "seti_1",
+            client_secret: "seti_1_secret",
+            status: "succeeded",
+            payment_method_id: "pm_verified_1",
+            card: {
+              brand: "Visa",
+              last_four: "4242",
+              expiry_month: 4,
+              expiry_year: 2030,
+            },
+            error_code: null,
+            error_message: null,
+          },
+        });
+      }
+      if (
+        url.endsWith("/payment-methods/setup-intents/seti_1") &&
+        init?.method === "DELETE"
+      ) {
+        return { ok: true, status: 204 } as unknown as Response;
+      }
+      return jsonResponse({ data: null }, 404);
+    });
+
+    const created = await client.paymentMethods.createSetupIntent();
+    expect(created.id).toBe("seti_1");
+    expect(created.client_secret).toBe("seti_1_secret");
+
+    const fetched = await client.paymentMethods.getSetupIntent("seti_1");
+    expect(fetched.status).toBe("succeeded");
+    expect(fetched.payment_method_id).toBe("pm_verified_1");
+    expect(fetched.card?.brand).toBe("Visa");
+
+    await client.paymentMethods.cancelSetupIntent("seti_1");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
 });
