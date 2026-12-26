@@ -11,7 +11,13 @@ import {
 } from "../src/fabric/services/rest/errors";
 import { CreateAgentRequestSchema } from "../src/fabric/services/rest/dto/agent";
 import { CreateAutomationRequestSchema } from "../src/fabric/services/rest/dto/automation";
-import { CreateChannelRequestSchema } from "../src/fabric/services/rest/dto/channel";
+import {
+  ChannelIncomingCallDistributionSchema,
+  CreateChannelRequestSchema,
+} from "../src/fabric/services/rest/dto/channel";
+import { UpdatePhoneNumberRequestSchema } from "../src/fabric/services/rest/dto/phone_number";
+import { UpdateUserRequestSchema } from "../src/fabric/services/rest/dto/user";
+import { UpdateWorkspaceRequestSchema } from "../src/fabric/services/rest/dto/workspace";
 import {
   CreateChannelAgentRequestSchema,
   UpdateChannelAgentRequestSchema,
@@ -3033,5 +3039,76 @@ describe("TypecallAdmin", () => {
     expect(isConflictError(caught)).toBe(true);
     expect((caught as ConflictError).status).toBe(409);
     expect((caught as ConflictError).reason).toEqual(conflictBody);
+  });
+
+  it("supports AI routing distribution fields, user redirect actions, workspace tax/icon/ownership transfer, and phone number name updates", async () => {
+    const distribution = ChannelIncomingCallDistributionSchema.parse({
+      strategy: "All",
+      user_ids: ["usr-1"],
+      ring_duration_ms: 20000,
+      reporting_tag_ids: [],
+      ordering: [],
+      agent_id: "ag-1",
+      agent_pickup_delay_ms: 5000,
+      agent_pickup_percentage: 50,
+    });
+    expect(distribution.agent_id).toBe("ag-1");
+    expect(distribution.agent_pickup_delay_ms).toBe(5000);
+    expect(distribution.agent_pickup_percentage).toBe(50);
+
+    const userUpdate = UpdateUserRequestSchema.parse({
+      display_name: "Alice",
+      is_active: true,
+      redirect_action_type: "ForwardCall",
+      redirect_action: {
+        play_greeting: false,
+        prompt_id: null,
+      },
+    });
+    expect(userUpdate.redirect_action_type).toBe("ForwardCall");
+
+    const wsUpdate = UpdateWorkspaceRequestSchema.parse({
+      avatar_path: "workspaces/ws_1/avatars/abc.png",
+      avatar_hash: "hash123",
+      tax_number: "MT12345678",
+      address: {
+        line_1: "10 Republic St",
+        line_2: "Floor 2",
+        city: "Valletta",
+        state: "Central",
+        zip: "VLT1000",
+        country: "Malta",
+      },
+    });
+    expect(wsUpdate.tax_number).toBe("MT12345678");
+    expect(wsUpdate.avatar_path).toBe("workspaces/ws_1/avatars/abc.png");
+
+    const phoneUpdate = UpdatePhoneNumberRequestSchema.parse({
+      name: "Support Main Line",
+    });
+    expect(phoneUpdate.name).toBe("Support Main Line");
+
+    const mockFetch = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
+        if (
+          url.endsWith("/workspace/transfer-ownership") &&
+          init?.method === "POST"
+        ) {
+          const body = JSON.parse(init.body as string);
+          expect(body).toEqual({ user_id: "usr-2" });
+          return { ok: true, status: 204 };
+        }
+        throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${url}`);
+      });
+
+    const client = new TypecallAdmin({
+      accessToken: "test_jwt",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    await client.workspace.transferOwnership("usr-2");
+    expect(mockFetch).toHaveBeenCalledOnce();
   });
 });

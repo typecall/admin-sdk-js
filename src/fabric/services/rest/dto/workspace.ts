@@ -10,11 +10,13 @@ export interface WorkspaceBillingAddress {
 }
 
 export const UpdateWorkspaceAddressSchema = z.object({
-  address_1: z.string().optional(),
-  address_2: z.string().optional(),
-  city: z.string().optional(),
-  state: z.string().optional(),
-  zip: z.string().optional(),
+  line_1: z.string().nullable().optional(),
+  line_2: z.string().nullable().optional(),
+  address_1: z.string().nullable().optional(),
+  address_2: z.string().nullable().optional(),
+  city: z.string().nullable().optional(),
+  state: z.string().nullable().optional(),
+  zip: z.string().nullable().optional(),
   country: z.string().optional(),
 });
 
@@ -42,6 +44,8 @@ export type TrialPlan = z.infer<typeof TrialPlanSchema>;
 export interface WorkspaceBillingProfile {
   id: string;
   name: string;
+  avatar_path?: string | null;
+  avatar_hash?: string | null;
   status: string;
   preferred_language?: string | null;
   currency?: string | null;
@@ -58,14 +62,25 @@ export interface WorkspaceBillingProfile {
 
 export const UpdateWorkspaceRequestSchema = z.object({
   name: z.string().min(1).max(65).optional(),
+  avatar_path: z.string().nullable().optional(),
+  avatar_hash: z.string().nullable().optional(),
   contact_name: z.string().optional(),
   contact_surname: z.string().optional(),
   contact_email: z.string().email().optional(),
+  tax_number: z.string().max(100).nullable().optional(),
   address: UpdateWorkspaceAddressSchema.optional(),
 });
 
 export type UpdateWorkspaceRequest = z.infer<
   typeof UpdateWorkspaceRequestSchema
+>;
+
+export const TransferWorkspaceOwnershipRequestSchema = z.object({
+  user_id: z.string().min(1, "User ID is required"),
+});
+
+export type TransferWorkspaceOwnershipRequest = z.infer<
+  typeof TransferWorkspaceOwnershipRequestSchema
 >;
 
 export const CreateWorkspaceRequestSchema = z.object({

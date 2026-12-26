@@ -26,6 +26,9 @@ export const ChannelIncomingCallDistributionSchema = z.object({
   ring_duration_ms: z.number().int().min(0),
   reporting_tag_ids: z.array(z.string()),
   ordering: z.array(ChannelCallDistributionStepSchema),
+  agent_id: z.string().nullable().optional(),
+  agent_pickup_delay_ms: z.number().int().min(0).nullable().optional(),
+  agent_pickup_percentage: z.number().min(0).max(100).nullable().optional(),
 });
 
 export const ChannelDestinationPrefixSchema = z.object({

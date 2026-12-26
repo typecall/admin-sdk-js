@@ -53,6 +53,13 @@ export class WorkspaceClient extends BaseResourceClient {
     return profile;
   }
 
+  async transferOwnership(userId: string): Promise<void> {
+    await this.transport.request<void>("/workspace/transfer-ownership", {
+      method: "POST",
+      body: JSON.stringify({ user_id: userId }),
+    });
+  }
+
   override clearCache(): void {
     super.clearCache();
     this.cachedProfile = null;

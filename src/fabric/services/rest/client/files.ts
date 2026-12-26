@@ -1,5 +1,8 @@
+import type { EntityType } from "../../../common/entity.js";
 import type { FileDownloadLink, FileUploadLink } from "../dto/file.js";
 import { BaseResourceClient } from "./base.js";
+
+export type UploadEntityType = EntityType | (string & {});
 
 export class FilesClient extends BaseResourceClient {
   getDownloadLink(path: string): Promise<FileDownloadLink> {
@@ -26,7 +29,7 @@ export class FilesClient extends BaseResourceClient {
     category: string = "Track",
     entityId?: string,
     extension?: string,
-    entityType?: string,
+    entityType?: UploadEntityType,
   ): Promise<FileUploadLink> {
     const formattedCategory = this.normalizeCategory(category);
     const defaultEntityType =
@@ -63,7 +66,7 @@ export class FilesClient extends BaseResourceClient {
     entityId?: string,
     category = "Track",
     extension = "wav",
-    entityType = "WorkspacePrompt",
+    entityType: UploadEntityType = "WorkspacePrompt",
   ): Promise<string> {
     const { url, path } = await this.getUploadLink(
       category,
@@ -78,7 +81,7 @@ export class FilesClient extends BaseResourceClient {
   async uploadTrack(
     file: { name: string } & Blob,
     entityId?: string,
-    entityType = "WorkspacePrompt",
+    entityType: UploadEntityType = "WorkspacePrompt",
   ): Promise<{ path: string; name: string }> {
     const extension = file.name.split(".").pop()?.toLowerCase() || "wav";
     const { url, path } = await this.getUploadLink(
@@ -94,7 +97,7 @@ export class FilesClient extends BaseResourceClient {
   async uploadKnowledgeDocument(
     file: { name: string } & Blob,
     entityId?: string,
-    entityType = "WorkspaceKnowledgeSource",
+    entityType: UploadEntityType = "WorkspaceKnowledgeSource",
   ): Promise<{ path: string; name: string }> {
     const extension = file.name.split(".").pop()?.toLowerCase() || "pdf";
     const { url, path } = await this.getUploadLink(
