@@ -2,12 +2,15 @@ import type { PaymentMethod } from "../../../domains/workspace/payment_method.js
 import type {
   CreatePaymentMethodRequest,
   CreatePaymentMethodUrlResponse,
+  ReplacePaymentMethodRequest,
 } from "../dto/payment_method.js";
 import { BaseResourceClient } from "./base.js";
 
 export class PaymentMethodsClient extends BaseResourceClient<PaymentMethod> {
   protected override extractSearchTerms(item: PaymentMethod): string {
-    return (item.last_four || "").toLowerCase();
+    const brand = item.instrument?.brand || "";
+    const lastFour = item.instrument?.last_four || "";
+    return `${brand} ${lastFour}`.trim().toLowerCase();
   }
 
   async listAll(force = false): Promise<PaymentMethod[]> {
@@ -45,6 +48,28 @@ export class PaymentMethodsClient extends BaseResourceClient<PaymentMethod> {
         body: JSON.stringify(data),
       },
     );
+    if (item.is_primary) {
+      for (const existing of this.items.values()) {
+        existing.is_primary = existing.id === item.id;
+      }
+    }
+    this.setItem(item);
+    this.bump();
+    return item;
+  }
+
+  async replace(
+    id: string,
+    data: ReplacePaymentMethodRequest,
+  ): Promise<PaymentMethod> {
+    const item = await this.transport.requestData<PaymentMethod>(
+      `/payment-methods/${id}/replace`,
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+      },
+    );
+    this.removeItem(id);
     if (item.is_primary) {
       for (const existing of this.items.values()) {
         existing.is_primary = existing.id === item.id;

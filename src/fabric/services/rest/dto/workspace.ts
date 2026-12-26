@@ -55,6 +55,7 @@ export interface WorkspaceBillingProfile {
   tax_number?: string | null;
   plan?: SubscriptionPlan | (string & {}) | null;
   seats?: number | null;
+  auto_approve_join_requests?: boolean;
   address?: WorkspaceBillingAddress | null;
   created_at?: string;
   updated_at?: string;
@@ -64,6 +65,7 @@ export const UpdateWorkspaceRequestSchema = z.object({
   name: z.string().min(1).max(65).optional(),
   avatar_path: z.string().nullable().optional(),
   avatar_hash: z.string().nullable().optional(),
+  auto_approve_join_requests: z.boolean().optional(),
   contact_name: z.string().optional(),
   contact_surname: z.string().optional(),
   contact_email: z.string().email().optional(),
@@ -88,7 +90,7 @@ export const CreateWorkspaceRequestSchema = z.object({
   provider_type: z.string().min(1),
   provider_id: z.string().min(1),
   plan: TrialPlanSchema,
-  seats: z.number().int().min(5),
+  seats: z.number().int().min(1).max(100),
 });
 
 export type CreateWorkspaceRequest = z.infer<

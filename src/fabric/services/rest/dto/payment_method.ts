@@ -9,6 +9,11 @@ export type CreatePaymentMethodRequest = z.infer<
   typeof CreatePaymentMethodRequestSchema
 >;
 
+export const ReplacePaymentMethodRequestSchema =
+  CreatePaymentMethodRequestSchema;
+
+export type ReplacePaymentMethodRequest = CreatePaymentMethodRequest;
+
 export interface CreatePaymentMethodUrlResponse {
   url: string;
 }

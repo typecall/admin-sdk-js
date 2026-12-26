@@ -46,7 +46,8 @@ export type EntityType =
   | "WorkspaceWallboardChannel"
   | "WorkspaceWebWidget"
   | "WorkspaceServiceAccount"
-  | "WorkspaceGuest";
+  | "WorkspaceGuest"
+  | "WorkspacePayment";
 
 export interface EntityDeleted {
   id: string;

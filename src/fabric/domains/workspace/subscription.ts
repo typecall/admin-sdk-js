@@ -39,6 +39,13 @@ export interface SubscriptionPartner {
   attributes: Record<string, string>;
 }
 
+export interface SubscriptionPendingChange {
+  plan: SubscriptionPlan;
+  interval: number;
+  interval_unit: SubscriptionIntervalUnit;
+  effective_date: string;
+}
+
 export interface Subscription {
   id: string;
   workspace_id: string;
@@ -48,6 +55,10 @@ export interface Subscription {
   interval_unit: SubscriptionIntervalUnit;
   trial_days_remaining: number;
   renews_on?: string | null;
+  current_period_start?: string | null;
+  current_period_end?: string | null;
+  cancel_at_period_end: boolean;
+  pending_change?: SubscriptionPendingChange | null;
   currency: string;
   plan?: SubscriptionPlan | null;
   addons: SubscriptionAddon[];

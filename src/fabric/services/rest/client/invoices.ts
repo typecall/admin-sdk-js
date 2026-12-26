@@ -1,5 +1,9 @@
 import type { Invoice } from "../../../domains/workspace/invoice.js";
-import type { InvoicePaymentUrlResponse } from "../dto/invoice.js";
+import type {
+  InvoicePaymentUrlResponse,
+  PayInvoiceRequest,
+  PayInvoiceResponse,
+} from "../dto/invoice.js";
 import { BaseResourceClient } from "./base.js";
 
 export class InvoicesClient extends BaseResourceClient<Invoice> {
@@ -39,5 +43,27 @@ export class InvoicesClient extends BaseResourceClient<Invoice> {
 
   download(id: string): Promise<Blob> {
     return this.transport.requestBlob(`/invoices/${id}/download`);
+  }
+
+  downloadReceipt(id: string): Promise<Blob> {
+    return this.transport.requestBlob(`/invoices/${id}/receipt`);
+  }
+
+  async pay(
+    id: string,
+    data: PayInvoiceRequest = {},
+  ): Promise<PayInvoiceResponse> {
+    const res = await this.transport.requestData<PayInvoiceResponse>(
+      `/invoices/${id}/pay`,
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+      },
+    );
+    if (res.invoice) {
+      this.setItem(res.invoice);
+      this.bump();
+    }
+    return res;
   }
 }

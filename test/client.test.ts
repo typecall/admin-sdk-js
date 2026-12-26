@@ -940,21 +940,31 @@ describe("TypecallAdmin", () => {
     const mockCards = [
       {
         id: "pm-1",
-        last_four: "4242",
-        last_four_digits: "4242",
-        status: "Active",
-        expiry_month: 12,
-        expiry_year: 2028,
+        workspace_id: "ws_1",
         is_primary: true,
+        instrument_type: "Card" as const,
+        instrument: {
+          brand: "Visa" as const,
+          last_four: "4242",
+          expiry_month: 12,
+          expiry_year: 2028,
+        },
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
       },
       {
         id: "pm-2",
-        last_four: "1234",
-        last_four_digits: "1234",
-        status: "Active",
-        expiry_month: 6,
-        expiry_year: 2027,
+        workspace_id: "ws_1",
         is_primary: false,
+        instrument_type: "Card" as const,
+        instrument: {
+          brand: "Mastercard" as const,
+          last_four: "1234",
+          expiry_month: 6,
+          expiry_year: 2027,
+        },
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
       },
     ];
 
@@ -983,12 +993,17 @@ describe("TypecallAdmin", () => {
             json: async () => ({
               data: {
                 id: "pm-3",
-                last_four: "5555",
-                last_four_digits: "5555",
-                status: "Active",
-                expiry_month: 8,
-                expiry_year: 2029,
+                workspace_id: "ws_1",
                 is_primary: false,
+                instrument_type: "Card",
+                instrument: {
+                  brand: "Visa",
+                  last_four: "5555",
+                  expiry_month: 8,
+                  expiry_year: 2029,
+                },
+                created_at: "2026-01-01T00:00:00Z",
+                updated_at: "2026-01-01T00:00:00Z",
               },
             }),
           };

@@ -28,6 +28,7 @@ import { FilesClient } from "./client/files.js";
 import { PromptsClient } from "./client/prompts.js";
 import { VoicesClient } from "./client/voices.js";
 import { InvoicesClient } from "./client/invoices.js";
+import { PaymentsClient } from "./client/payments.js";
 import { PaymentMethodsClient } from "./client/payment_methods.js";
 import { SubscriptionsClient } from "./client/subscriptions.js";
 import { AnalyticsClient } from "./client/analytics.js";
@@ -75,6 +76,7 @@ export class WorkspaceRestClient implements RestTransport {
   readonly prompts: PromptsClient;
   readonly voices: VoicesClient;
   readonly invoices: InvoicesClient;
+  readonly payments: PaymentsClient;
   readonly paymentMethods: PaymentMethodsClient;
   readonly subscriptions: SubscriptionsClient;
   readonly analytics: AnalyticsClient;
@@ -111,6 +113,7 @@ export class WorkspaceRestClient implements RestTransport {
     this.prompts = new PromptsClient(this);
     this.voices = new VoicesClient(this);
     this.invoices = new InvoicesClient(this);
+    this.payments = new PaymentsClient(this);
     this.paymentMethods = new PaymentMethodsClient(this);
     this.subscriptions = new SubscriptionsClient(this);
     this.analytics = new AnalyticsClient(this);
@@ -142,6 +145,7 @@ export class WorkspaceRestClient implements RestTransport {
     this.prompts.clearCache();
     this.voices.clearCache();
     this.invoices.clearCache();
+    this.payments.clearCache();
     this.paymentMethods.clearCache();
     this.subscriptions.clearCache();
     this.automations.clearCache();

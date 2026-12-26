@@ -149,6 +149,9 @@ export class TypecallAdmin {
   get invoices() {
     return this.restClient.invoices;
   }
+  get payments() {
+    return this.restClient.payments;
+  }
   get paymentMethods() {
     return this.restClient.paymentMethods;
   }
@@ -158,6 +161,7 @@ export class TypecallAdmin {
   get billing() {
     return {
       invoices: this.restClient.invoices,
+      payments: this.restClient.payments,
       paymentMethods: this.restClient.paymentMethods,
       subscriptions: this.restClient.subscriptions,
     };
