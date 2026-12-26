@@ -1,5 +1,15 @@
 import type { FetchFn } from "../account/client.js";
-import { RestError, NotFoundError, isNotFoundError } from "./errors.js";
+import {
+  RestError,
+  NotFoundError,
+  ConflictError,
+  isNotFoundError,
+  isConflictError,
+  type ConflictReason,
+  type ConflictType,
+  type EntityReference,
+  type InUseConflict,
+} from "./errors.js";
 import type { RestTransport } from "./client/base.js";
 import { AgentsClient } from "./client/agents.js";
 import { UsersClient } from "./client/users.js";
@@ -201,6 +211,9 @@ export class WorkspaceRestClient implements RestTransport {
       if (res.status === 404) {
         throw new NotFoundError(res.statusText, errorText);
       }
+      if (res.status === 409) {
+        throw new ConflictError(res.statusText, errorText);
+      }
       throw new RestError(res.status, res.statusText, errorText);
     }
 
@@ -234,4 +247,11 @@ export class WorkspaceRestClient implements RestTransport {
   }
 }
 
-export { RestError, NotFoundError, isNotFoundError };
+export {
+  RestError,
+  NotFoundError,
+  ConflictError,
+  isNotFoundError,
+  isConflictError,
+};
+export type { ConflictReason, ConflictType, EntityReference, InUseConflict };

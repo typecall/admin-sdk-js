@@ -5,6 +5,10 @@ import {
   AuthenticationError,
   NotFoundError,
 } from "../src/errors";
+import {
+  ConflictError,
+  isConflictError,
+} from "../src/fabric/services/rest/errors";
 import { CreateAgentRequestSchema } from "../src/fabric/services/rest/dto/agent";
 import { CreateAutomationRequestSchema } from "../src/fabric/services/rest/dto/automation";
 import { CreateChannelRequestSchema } from "../src/fabric/services/rest/dto/channel";
@@ -2990,5 +2994,44 @@ describe("TypecallAdmin", () => {
 
     client.setWorkspaceId("ws_2");
     expect(client.integrationChannels.all()).toEqual([]);
+  });
+
+  it("parses structured 409 ConflictReason (InUse) into ConflictError", async () => {
+    const conflictBody = {
+      conflict_type: "InUse",
+      conflict: {
+        references: [
+          {
+            entity_type: "WorkspacePhoneNumber",
+            entity_id: "pn-1",
+          },
+        ],
+      },
+    };
+
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 409,
+      statusText: "Conflict",
+      text: async () => JSON.stringify(conflictBody),
+    });
+
+    const client = new TypecallAdmin({
+      accessToken: "test_jwt",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    let caught: unknown;
+    try {
+      await client.businessHours.delete("bh-1");
+    } catch (err) {
+      caught = err;
+    }
+
+    expect(caught).toBeInstanceOf(ConflictError);
+    expect(isConflictError(caught)).toBe(true);
+    expect((caught as ConflictError).status).toBe(409);
+    expect((caught as ConflictError).reason).toEqual(conflictBody);
   });
 });
