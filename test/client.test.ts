@@ -26,7 +26,11 @@ import {
   CreateChannelUserRequestSchema,
   UpdateChannelUserRequestSchema,
 } from "../src/fabric/services/rest/dto/channel_user";
-import { CreateIntegrationRequestSchema } from "../src/fabric/services/rest/dto/integration";
+import {
+  ConnectNotionIntegrationRequestSchema,
+  CreateIntegrationRequestSchema,
+  ListNotionPagesResponseSchema,
+} from "../src/fabric/services/rest/dto/integration";
 import {
   CreateIntegrationChannelRequestSchema,
   UpdateIntegrationChannelRequestSchema,
@@ -1991,6 +1995,118 @@ describe("TypecallAdmin", () => {
     // Switching workspace clears both caches
     client.setWorkspaceId("ws_2");
     expect(client.integrations.all()).toHaveLength(0);
+  });
+
+  it("connects Notion via OAuth code exchange and lists accessible Notion pages", async () => {
+    const notionIntegration = {
+      id: "int-notion-1",
+      workspace_id: "ws_1",
+      first_contact_at: null,
+      is_active: true,
+      platform: "Notion" as const,
+      settings_type: "Notion" as const,
+      settings: {
+        workspace_id: "notion-ws-1",
+        workspace_name: "Acme Docs",
+        access_token: "secret_notion",
+        refresh_token: null,
+        bot_id: "bot-123",
+      },
+      created_at: "2026-12-27T10:00:00.000Z",
+      updated_at: "2026-12-27T10:00:00.000Z",
+    };
+
+    const mockPagesResponse = {
+      workspace_name: "Acme Docs",
+      pages: [
+        {
+          external_page_id: "11111111-1111-1111-1111-111111111111",
+          title: "Company Handbook",
+          page_path: "",
+          already_linked: false,
+        },
+        {
+          external_page_id: "22222222-2222-2222-2222-222222222222",
+          title: "Refund Policy",
+          page_path: "Company Handbook",
+          already_linked: true,
+        },
+      ],
+    };
+
+    const mockFetch = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? "GET";
+        if (method === "POST" && url.endsWith("/integrations/notion/connect")) {
+          const body = JSON.parse(String(init?.body ?? "{}"));
+          expect(body).toEqual({
+            code: "oauth-code-123",
+            redirect_uri: "http://localhost:5173/integrations/notion/callback",
+          });
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({ data: notionIntegration }),
+          };
+        }
+        if (
+          method === "GET" &&
+          url.endsWith("/integrations/notion/int-notion-1/pages")
+        ) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: mockPagesResponse }),
+          };
+        }
+        if (
+          method === "GET" &&
+          url.endsWith("/integrations/notion/int-notion-1/pages?search=Refund")
+        ) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: {
+                workspace_name: "Acme Docs",
+                pages: [mockPagesResponse.pages[1]],
+              },
+            }),
+          };
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      });
+
+    const client = new TypecallAdmin({
+      apiKey: "tc_key",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    const connectPayload = ConnectNotionIntegrationRequestSchema.parse({
+      code: "oauth-code-123",
+      redirect_uri: "http://localhost:5173/integrations/notion/callback",
+    });
+
+    const connected = await client.integrations.connectNotion(connectPayload);
+    expect(connected.id).toBe("int-notion-1");
+    expect(connected.platform).toBe("Notion");
+    expect(client.integrations.find("int-notion-1")).toEqual(connected);
+
+    const allPages = ListNotionPagesResponseSchema.parse(
+      await client.integrations.listNotionPages("int-notion-1"),
+    );
+    expect(allPages.workspace_name).toBe("Acme Docs");
+    expect(allPages.pages).toHaveLength(2);
+    expect(allPages.pages[1]?.already_linked).toBe(true);
+
+    const filteredPages = await client.integrations.listNotionPages(
+      "int-notion-1",
+      { search: "Refund" },
+    );
+    expect(filteredPages.pages).toHaveLength(1);
+    expect(filteredPages.pages[0]?.title).toBe("Refund Policy");
   });
 
   it("supports knowledge sources CRUD, filtering, website discovery, manual sync, and recursive delete", async () => {

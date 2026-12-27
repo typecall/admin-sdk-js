@@ -1,5 +1,8 @@
 import type {
+  ConnectNotionIntegrationRequest,
   CreateIntegrationRequest,
+  ListNotionPagesParams,
+  ListNotionPagesResponse,
   RestIntegration,
   UpdateIntegrationRequest,
 } from "../dto/integration.js";
@@ -72,6 +75,37 @@ export class IntegrationsClient extends BaseResourceClient<RestIntegration> {
     });
     this.removeItem(id);
     this.bump();
+  }
+
+  async connectNotion(
+    data: ConnectNotionIntegrationRequest,
+  ): Promise<RestIntegration> {
+    const item = await this.transport.requestData<RestIntegration>(
+      "/integrations/notion/connect",
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+      },
+    );
+    this.setItem(item);
+    this.bump();
+    return item;
+  }
+
+  async listNotionPages(
+    id: string,
+    params?: ListNotionPagesParams,
+  ): Promise<ListNotionPagesResponse> {
+    const query = new URLSearchParams();
+    if (params?.search !== undefined && params.search.trim() !== "") {
+      query.append("search", params.search.trim());
+    }
+    const qs = query.toString();
+    const path = qs
+      ? `/integrations/notion/${id}/pages?${qs}`
+      : `/integrations/notion/${id}/pages`;
+
+    return this.transport.requestData<ListNotionPagesResponse>(path);
   }
 
   active(): RestIntegration[] {

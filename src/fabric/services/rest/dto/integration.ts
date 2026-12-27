@@ -65,3 +65,34 @@ export const UpdateIntegrationRequestSchema = z.object({
 export type UpdateIntegrationRequest = z.infer<
   typeof UpdateIntegrationRequestSchema
 >;
+
+export const ConnectNotionIntegrationRequestSchema = z.object({
+  code: z.string().min(1, "Authorization code is required"),
+  redirect_uri: z.string().url("Valid redirect URI is required"),
+});
+
+export type ConnectNotionIntegrationRequest = z.infer<
+  typeof ConnectNotionIntegrationRequestSchema
+>;
+
+export const NotionPageSchema = z.object({
+  external_page_id: z.string(),
+  title: z.string(),
+  page_path: z.string(),
+  already_linked: z.boolean(),
+});
+
+export type NotionPage = z.infer<typeof NotionPageSchema>;
+
+export const ListNotionPagesResponseSchema = z.object({
+  workspace_name: z.string().nullable().optional(),
+  pages: z.array(NotionPageSchema),
+});
+
+export type ListNotionPagesResponse = z.infer<
+  typeof ListNotionPagesResponseSchema
+>;
+
+export interface ListNotionPagesParams {
+  search?: string;
+}
