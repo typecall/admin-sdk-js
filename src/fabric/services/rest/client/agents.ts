@@ -1,6 +1,8 @@
 import type { Agent } from "../../../domains/workspace/agent.js";
 import type {
   CreateAgentRequest,
+  SuggestAgentInstructionsRequest,
+  SuggestAgentInstructionsResponse,
   UpdateAgentRequest,
 } from "../dto/agent.js";
 import { BaseResourceClient } from "./base.js";
@@ -60,6 +62,19 @@ export class AgentsClient extends BaseResourceClient<Agent> {
     });
     this.removeItem(id);
     this.bump();
+  }
+
+  suggestInstructions(
+    id: string,
+    data: SuggestAgentInstructionsRequest,
+  ): Promise<SuggestAgentInstructionsResponse> {
+    return this.transport.requestData<SuggestAgentInstructionsResponse>(
+      `/agents/${id}/instructions/suggest`,
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+      },
+    );
   }
 
   active(): Agent[] {

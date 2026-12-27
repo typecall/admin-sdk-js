@@ -26,3 +26,19 @@ export type CreateAgentRequest = z.infer<typeof CreateAgentRequestSchema>;
 export const UpdateAgentRequestSchema = CreateAgentRequestSchema.partial();
 
 export type UpdateAgentRequest = z.infer<typeof UpdateAgentRequestSchema>;
+
+export const SuggestAgentInstructionsRequestSchema = z.object({
+  current_instructions: z
+    .string()
+    .min(1, "Current instructions are required")
+    .max(10000),
+  channel_id: z.string().uuid().nullable().optional(),
+});
+
+export type SuggestAgentInstructionsRequest = z.infer<
+  typeof SuggestAgentInstructionsRequestSchema
+>;
+
+export interface SuggestAgentInstructionsResponse {
+  suggested_instructions: string;
+}

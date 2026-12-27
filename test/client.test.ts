@@ -1579,6 +1579,64 @@ describe("TypecallAdmin", () => {
     expect(client.agents.find("ag-3")).toBeUndefined();
   });
 
+  it("supports agents.suggestInstructions and domains.verify", async () => {
+    const mockFetch = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
+        if (
+          url.endsWith("/agents/ag-1/instructions/suggest") &&
+          init?.method === "POST"
+        ) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: {
+                suggested_instructions:
+                  "Greet callers warmly and ask for their email.",
+              },
+            }),
+          };
+        }
+        if (url.endsWith("/domains/dom-1/verify") && init?.method === "POST") {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: {
+                id: "dom-1",
+                workspace_id: "ws_1",
+                domain: "northstar.io",
+                verified_at: "2026-12-27T12:00:00.000Z",
+                created_at: "2026-12-27T10:00:00.000Z",
+                updated_at: "2026-12-27T12:00:00.000Z",
+              },
+            }),
+          };
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      });
+
+    const client = new TypecallAdmin({
+      accessToken: "test_jwt",
+      fetch: mockFetch as unknown as typeof fetch,
+    });
+    client.setWorkspaceId("ws_1");
+
+    const suggestion = await client.agents.suggestInstructions("ag-1", {
+      current_instructions: "be polite and ask email",
+    });
+    expect(suggestion.suggested_instructions).toBe(
+      "Greet callers warmly and ask for their email.",
+    );
+
+    const verified = await client.domains.verify("dom-1");
+    expect(verified.verified_at).toBe("2026-12-27T12:00:00.000Z");
+    expect(client.domains.find("dom-1")?.verified_at).toBe(
+      "2026-12-27T12:00:00.000Z",
+    );
+  });
+
   it("supports creating channels without legacy nested user or agent arrays", async () => {
     const payload = CreateChannelRequestSchema.parse({
       name: "Support",

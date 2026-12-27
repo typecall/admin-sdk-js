@@ -59,4 +59,14 @@ export class DomainsClient extends BaseResourceClient<Domain> {
     this.removeItem(id);
     this.bump();
   }
+
+  async verify(id: string): Promise<Domain> {
+    const domain = await this.transport.requestData<Domain>(
+      `/domains/${id}/verify`,
+      { method: "POST" },
+    );
+    this.setItem(domain);
+    this.bump();
+    return domain;
+  }
 }
