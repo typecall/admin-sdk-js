@@ -16,12 +16,7 @@ export const KnowledgeSourceAudienceSchema = z.enum([
   "TeamOnly",
 ]);
 
-export const KnowledgeSourceSyncFrequencySchema = z.enum([
-  "Manual",
-  "Hourly",
-  "Daily",
-  "Weekly",
-]);
+export const KnowledgeSourceSyncMethodSchema = z.enum(["Automatic", "Manual"]);
 
 export const KnowledgeSourceContentTypeSchema = z.enum([
   "Article",
@@ -79,7 +74,7 @@ const BaseCreateKnowledgeSourceFields = {
   name: z.string().min(1, "Name is required").max(255),
   status: KnowledgeSourceStatusSchema.optional(),
   audience: KnowledgeSourceAudienceSchema.optional(),
-  sync_frequency: KnowledgeSourceSyncFrequencySchema.optional(),
+  sync_method: KnowledgeSourceSyncMethodSchema.optional(),
   parent_id: z.string().uuid().nullable().optional(),
   position: z.number().int().min(0).optional(),
 };
@@ -115,10 +110,10 @@ export type CreateKnowledgeSourceRequest = z.infer<
 >;
 
 export const UpdateKnowledgeSourceRequestSchema = z.object({
-  name: z.string().min(1).max(255).optional(),
+  name: z.string().min(1, "Name is required").max(255).optional(),
   status: KnowledgeSourceStatusSchema.optional(),
   audience: KnowledgeSourceAudienceSchema.optional(),
-  sync_frequency: KnowledgeSourceSyncFrequencySchema.optional(),
+  sync_method: KnowledgeSourceSyncMethodSchema.optional(),
   parent_id: z.string().uuid().nullable().optional(),
   position: z.number().int().min(0).optional(),
   content: z

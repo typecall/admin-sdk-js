@@ -7,7 +7,7 @@ export type KnowledgeSourceStatus = "Draft" | "Published" | "Unpublished";
 
 export type KnowledgeSourceAudience = "CustomerAnswers" | "TeamOnly";
 
-export type KnowledgeSourceSyncFrequency = "Manual" | "Hourly" | "Daily" | "Weekly";
+export type KnowledgeSourceSyncMethod = "Automatic" | "Manual";
 
 export type KnowledgeSourceContentType = "Article" | "Website" | "Notion" | "File";
 
@@ -64,7 +64,7 @@ export type KnowledgeSource = {
   name: string;
   status: KnowledgeSourceStatus;
   audience: KnowledgeSourceAudience;
-  sync_frequency: KnowledgeSourceSyncFrequency;
+  sync_method: KnowledgeSourceSyncMethod;
   last_synced_at?: string | null;
   created_at: string;
   updated_at: string;
