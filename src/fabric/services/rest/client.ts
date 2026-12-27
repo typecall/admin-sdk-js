@@ -3,12 +3,17 @@ import {
   RestError,
   NotFoundError,
   ConflictError,
+  BillingError,
+  parseBillingError,
   isNotFoundError,
   isConflictError,
+  isBillingError,
+  type BillingErrorCode,
   type ConflictReason,
   type ConflictType,
   type EntityReference,
   type InUseConflict,
+  type SeatAvailabilityChangedConflict,
   type SoleOwnerConflict,
 } from "./errors.js";
 import type { RestTransport } from "./client/base.js";
@@ -219,6 +224,18 @@ export class WorkspaceRestClient implements RestTransport {
       if (res.status === 409) {
         throw new ConflictError(res.statusText, errorText);
       }
+      if (res.status === 402 || res.status === 403) {
+        const billing = parseBillingError(errorText);
+        if (billing) {
+          throw new BillingError(
+            res.status,
+            billing.code,
+            res.statusText,
+            errorText,
+            billing.message,
+          );
+        }
+      }
       throw new RestError(res.status, res.statusText, errorText);
     }
 
@@ -256,13 +273,17 @@ export {
   RestError,
   NotFoundError,
   ConflictError,
+  BillingError,
   isNotFoundError,
   isConflictError,
+  isBillingError,
 };
 export type {
+  BillingErrorCode,
   ConflictReason,
   ConflictType,
   EntityReference,
   InUseConflict,
+  SeatAvailabilityChangedConflict,
   SoleOwnerConflict,
 };

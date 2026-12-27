@@ -79,3 +79,65 @@ export interface UpcomingInvoice {
   total_due: number;
   payment_method?: UpcomingInvoicePaymentMethod | null;
 }
+
+export interface SubscriptionSeatPendingAdjustment {
+  amount: number;
+  period_label: string;
+}
+
+export interface SubscriptionSeatSummary {
+  assigned_seats: number;
+  paid_seats: number;
+  available_seats: number;
+  invited_count: number;
+  has_valid_payment_method: boolean;
+  can_purchase_seats_inline: boolean;
+  max_seats: number;
+  plan_code: string;
+  plan_name: string;
+  billing_cycle: SubscriptionIntervalUnit;
+  unit_price: number;
+  currency: string;
+  next_invoice_date: string;
+  pending_adjustment?: SubscriptionSeatPendingAdjustment | null;
+}
+
+export const PreviewSeatChangeRequestSchema = z.object({
+  delta_seats: z.number().int().min(1).max(100),
+});
+
+export type PreviewSeatChangeRequest = z.infer<
+  typeof PreviewSeatChangeRequestSchema
+>;
+
+export interface SubscriptionSeatQuotePreview {
+  quote_token: string;
+  current_paid_seats: number;
+  new_paid_seats: number;
+  delta_seats: number;
+  assigned_seats: number;
+  available_seats: number;
+  proration_period: string;
+  proration_period_start: string;
+  proration_period_end: string;
+  prorated_amount: number;
+  unit_price: number;
+  renewal_amount: number;
+  next_invoice_date: string;
+  total_due: number;
+  currency: string;
+}
+
+export const AddSubscriptionSeatsRequestSchema = z.object({
+  delta_seats: z.number().int().min(1).max(100),
+  quote_token: z.string().min(1).optional(),
+});
+
+export type AddSubscriptionSeatsRequest = z.infer<
+  typeof AddSubscriptionSeatsRequestSchema
+>;
+
+export interface AddSubscriptionSeatsResponse {
+  subscription: Subscription;
+  seats: SubscriptionSeatSummary;
+}

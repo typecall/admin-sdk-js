@@ -35,6 +35,7 @@ export type User = {
   last_name: string;
   email: string;
   display_name?: string | null;
+  job_title?: string | null;
   avatar_path?: string | null;
   avatar_hash?: string | null;
   role: UserRole;

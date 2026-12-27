@@ -1,6 +1,7 @@
 import type { EntityType } from "../../common/entity.js";
+import type { SubscriptionSeatQuotePreview } from "./dto/subscription.js";
 
-export type ConflictType = "InUse" | "SoleOwner";
+export type ConflictType = "InUse" | "SoleOwner" | "SeatAvailabilityChanged";
 
 export interface EntityReference {
   entity_type: EntityType;
@@ -13,6 +14,10 @@ export interface InUseConflict {
 
 export type SoleOwnerConflict = Record<string, never>;
 
+export interface SeatAvailabilityChangedConflict {
+  quote: SubscriptionSeatQuotePreview;
+}
+
 export type ConflictReason =
   | {
       conflict_type: "InUse";
@@ -21,7 +26,20 @@ export type ConflictReason =
   | {
       conflict_type: "SoleOwner";
       conflict: SoleOwnerConflict;
+    }
+  | {
+      conflict_type: "SeatAvailabilityChanged";
+      conflict: SeatAvailabilityChangedConflict;
     };
+
+export type BillingErrorCode =
+  "PAYMENT_METHOD_REQUIRED" | "BILLING_UPDATE_FAILED" | "SEAT_LIMIT_REACHED";
+
+const BILLING_ERROR_CODES = new Set<string>([
+  "PAYMENT_METHOD_REQUIRED",
+  "BILLING_UPDATE_FAILED",
+  "SEAT_LIMIT_REACHED",
+]);
 
 export class RestError extends Error {
   readonly status: number;
@@ -61,6 +79,66 @@ export class ConflictError extends RestError {
   }
 }
 
+export class BillingError extends RestError {
+  readonly code: BillingErrorCode;
+  readonly detail?: string;
+
+  constructor(
+    status: number,
+    code: BillingErrorCode,
+    statusText: string = "Payment Required",
+    body?: string,
+    detail?: string,
+  ) {
+    super(status, statusText, body);
+    this.name = "BillingError";
+    this.code = code;
+    this.detail = detail;
+    Object.setPrototypeOf(this, new.target.prototype);
+  }
+}
+
+export function parseBillingError(
+  body?: string,
+): { code: BillingErrorCode; message?: string } | undefined {
+  if (!body) return undefined;
+  try {
+    const parsed = JSON.parse(body) as {
+      code?: unknown;
+      message?: unknown;
+    };
+    if (
+      parsed &&
+      typeof parsed.code === "string" &&
+      BILLING_ERROR_CODES.has(parsed.code)
+    ) {
+      return {
+        code: parsed.code as BillingErrorCode,
+        message:
+          typeof parsed.message === "string" ? parsed.message : undefined,
+      };
+    }
+  } catch {
+    // Non-JSON or unrecognized billing error body
+  }
+  return undefined;
+}
+
+export function isBillingError(error: unknown): error is BillingError {
+  if (error instanceof BillingError) {
+    return true;
+  }
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    typeof (error as { code?: unknown }).code === "string" &&
+    BILLING_ERROR_CODES.has((error as { code: string }).code)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function parseConflictReason(body?: string): ConflictReason | undefined {
   if (!body) return undefined;
   try {
@@ -82,6 +160,16 @@ export function parseConflictReason(body?: string): ConflictReason | undefined {
       parsed.conflict_type === "SoleOwner" &&
       parsed.conflict &&
       typeof parsed.conflict === "object"
+    ) {
+      return parsed as ConflictReason;
+    }
+    if (
+      parsed &&
+      parsed.conflict_type === "SeatAvailabilityChanged" &&
+      parsed.conflict &&
+      typeof parsed.conflict === "object" &&
+      typeof (parsed.conflict as { quote?: unknown }).quote === "object" &&
+      (parsed.conflict as { quote?: unknown }).quote !== null
     ) {
       return parsed as ConflictReason;
     }

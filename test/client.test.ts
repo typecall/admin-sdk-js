@@ -1446,10 +1446,13 @@ describe("TypecallAdmin", () => {
         id: "ag-1",
         workspace_id: "ws_1",
         name: "Front Desk",
-        role: "Receptionist",
+        description: "Coaches live operators.",
+        role: "Supervisor",
         is_active: true,
+        icon: "icon:robot",
         language_codes: ["EnUs", "Es"],
         gender: "Female",
+        response_style: "Direct",
         instructions: "Greet callers politely.",
         tools: [],
         created_at: "2026-11-27T12:00:00.000Z",
@@ -1459,10 +1462,13 @@ describe("TypecallAdmin", () => {
         id: "ag-2",
         workspace_id: "ws_1",
         name: "Night Analyst",
+        description: null,
         role: "Analyst",
         is_active: false,
+        icon: null,
         language_codes: ["EnGb"],
         gender: null,
+        response_style: "Formal",
         instructions: "Summarize daily call volume.",
         tools: [],
         created_at: "2026-11-27T12:00:00.000Z",
@@ -1546,11 +1552,14 @@ describe("TypecallAdmin", () => {
     expect(client.agents.all()).toHaveLength(2);
     expect(client.agents.find("ag-1")).toEqual(mockAgents[0]);
     expect(client.agents.active()).toEqual([mockAgents[0]]);
-    expect(client.agents.search("Receptionist")).toEqual([mockAgents[0]]);
+    expect(client.agents.search("Supervisor")).toEqual([mockAgents[0]]);
 
     const createPayload = CreateAgentRequestSchema.parse({
       name: "Support Operator",
+      description: "Handles incoming support calls.",
       role: "Operator",
+      icon: "emoji:🤖",
+      response_style: "Warm",
       language_codes: ["EnUs"],
       gender: "Male",
       instructions: "Handle support tickets.",

@@ -53,6 +53,7 @@ export const ChannelAiAgentSchema = z.object({
 
 export const CreateChannelRequestSchema = z.object({
   name: z.string().min(1, "Name is required"),
+  description: z.string().nullable().optional(),
   avatar_path: z.string().nullable().optional(),
   avatar_hash: z.string().nullable().optional(),
   icon: z.string().nullable().optional(),

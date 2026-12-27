@@ -59,6 +59,7 @@ export const CreateUserRequestSchema = z.object({
     .optional(),
   role: UserRoleSchema,
   display_name: z.string().nullable().optional(),
+  job_title: z.string().max(255).nullable().optional(),
   is_active: z.boolean().optional(),
   extension: z.string().nullable().optional(),
   avatar_path: z.string().nullable().optional(),

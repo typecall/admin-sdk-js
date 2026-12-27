@@ -15,6 +15,7 @@ export interface ChannelAgent {
   workspace_id: string;
   channel_id: string;
   agent_id: string;
+  is_active: boolean;
   instructions?: string | null;
   instructions_voice?: string | null;
   instructions_messages?: string | null;

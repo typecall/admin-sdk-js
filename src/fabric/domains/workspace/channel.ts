@@ -41,6 +41,7 @@ export interface Channel {
   id: string;
   workspace_id: string;
   name: string;
+  description?: string | null;
   avatar_path?: string | null;
   avatar_hash?: string | null;
   icon?: string | null;

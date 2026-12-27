@@ -6,6 +6,36 @@ export type WebWidgetStatus = "Draft" | "Live" | "Paused";
 
 export type WebWidgetPosition = "BottomLeft" | "BottomRight";
 
+export type WebWidgetAvailabilityType = "AlwaysAvailable" | "UseBusinessHours";
+
+export type WebWidgetOfflineBehaviorType = "HideWidget" | "ShowOfflineNotice" | "CollectMessage";
+
+export interface WebWidgetOfflineBehaviorHideWidget {}
+
+export interface WebWidgetOfflineBehaviorShowOfflineNotice {
+  message?: string | null;
+}
+
+export interface WebWidgetOfflineBehaviorCollectMessage {
+  message?: string | null;
+  channel_id?: string | null;
+}
+
+export type WebWidgetOfflineBehavior =
+  | { offline_behavior_type: "HideWidget"; offline_behavior: WebWidgetOfflineBehaviorHideWidget }
+  | { offline_behavior_type: "ShowOfflineNotice"; offline_behavior: WebWidgetOfflineBehaviorShowOfflineNotice }
+  | { offline_behavior_type: "CollectMessage"; offline_behavior: WebWidgetOfflineBehaviorCollectMessage };
+
+export interface WebWidgetAvailabilityAlwaysAvailable {}
+
+export type WebWidgetAvailabilityUseBusinessHours = {
+  business_hours_id: string;
+} & WebWidgetOfflineBehavior;
+
+export type WebWidgetAvailability =
+  | { availability_type: "AlwaysAvailable"; availability: WebWidgetAvailabilityAlwaysAvailable }
+  | { availability_type: "UseBusinessHours"; availability: WebWidgetAvailabilityUseBusinessHours };
+
 export interface WebWidgetChatFeature {
   enabled: boolean;
   channel_id?: string | null;
@@ -31,7 +61,7 @@ export interface WebWidgetAppearance {
   position: WebWidgetPosition;
 }
 
-export interface WebWidget {
+export type WebWidget = {
   id: string;
   workspace_id: string;
   name: string;
@@ -42,7 +72,7 @@ export interface WebWidget {
   created_at: string;
   updated_at: string;
   deleted_at?: string | null;
-}
+} & WebWidgetAvailability;
 
 export type WebWidgetEvent =
   | { event_type: "Upserted"; payload: WebWidget }

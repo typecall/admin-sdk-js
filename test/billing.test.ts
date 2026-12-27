@@ -5,9 +5,17 @@ import {
   UpdateWorkspaceRequestSchema,
 } from "../src/fabric/services/rest/dto/workspace";
 import {
+  AddSubscriptionSeatsRequestSchema,
   CreateSubscriptionRequestSchema,
+  PreviewSeatChangeRequestSchema,
   SubscriptionPlanChangeRequestSchema,
 } from "../src/fabric/services/rest/dto/subscription";
+import {
+  BillingError,
+  ConflictError,
+  isBillingError,
+  isConflictError,
+} from "../src/fabric/services/rest/errors";
 import { PayInvoiceRequestSchema } from "../src/fabric/services/rest/dto/invoice";
 
 function createMockClient(
@@ -357,5 +365,211 @@ describe("Billing, Subscriptions, PaymentMethods, Invoices & Payments", () => {
 
     await client.paymentMethods.cancelSetupIntent("seti_1");
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("supports seats, previewSeats, and addSeats on SubscriptionsClient", async () => {
+    expect(
+      PreviewSeatChangeRequestSchema.parse({ delta_seats: 2 }).delta_seats,
+    ).toBe(2);
+    expect(
+      AddSubscriptionSeatsRequestSchema.parse({
+        delta_seats: 1,
+        quote_token: "tok_123",
+      }).quote_token,
+    ).toBe("tok_123");
+
+    const seatsSummary = {
+      assigned_seats: 2,
+      paid_seats: 3,
+      available_seats: 1,
+      invited_count: 0,
+      has_valid_payment_method: true,
+      can_purchase_seats_inline: true,
+      max_seats: 100,
+      plan_code: "ProMonthly",
+      plan_name: "Pro",
+      billing_cycle: "Month" as const,
+      unit_price: 54,
+      currency: "EUR",
+      next_invoice_date: "2027-01-26T00:00:00.000Z",
+      pending_adjustment: null,
+    };
+
+    const quotePayload = {
+      quote_token: "tok_abc",
+      current_paid_seats: 3,
+      new_paid_seats: 4,
+      delta_seats: 1,
+      assigned_seats: 2,
+      available_seats: 1,
+      proration_period: "Dec 27 – Jan 26",
+      proration_period_start: "2026-12-27T00:00:00.000Z",
+      proration_period_end: "2027-01-26T00:00:00.000Z",
+      prorated_amount: 27,
+      unit_price: 54,
+      renewal_amount: 216,
+      next_invoice_date: "2027-01-26T00:00:00.000Z",
+      total_due: 243,
+      currency: "EUR",
+    };
+
+    const updatedSub = {
+      id: "sub_1",
+      workspace_id: "ws_1",
+      number: "SUB-001",
+      status: "Active",
+      interval: 1,
+      interval_unit: "Month",
+      trial_days_remaining: 0,
+      cancel_at_period_end: false,
+      currency: "EUR",
+      plan: { code: "ProMonthly", seats: 4 },
+      addons: [],
+      taxes: [],
+      created_at: "2026-12-01T00:00:00Z",
+      updated_at: "2026-12-27T00:00:00Z",
+    };
+
+    const { client, fetchMock } = createMockClient(async (url, init) => {
+      if (url.endsWith("/subscription/seats") && !init?.method) {
+        return jsonResponse({ data: seatsSummary });
+      }
+      if (
+        url.endsWith("/subscription/seats/preview") &&
+        init?.method === "POST"
+      ) {
+        return jsonResponse({ data: quotePayload });
+      }
+      if (url.endsWith("/subscription/seats") && init?.method === "POST") {
+        return jsonResponse({
+          data: {
+            subscription: updatedSub,
+            seats: { ...seatsSummary, paid_seats: 4, available_seats: 2 },
+          },
+        });
+      }
+      return jsonResponse({ data: null }, 404);
+    });
+
+    const summary = await client.subscriptions.seats();
+    expect(summary.paid_seats).toBe(3);
+    expect(client.subscriptions.currentSeats()?.available_seats).toBe(1);
+
+    // Cached call should not hit network
+    await client.subscriptions.seats();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const preview = await client.subscriptions.previewSeats({ delta_seats: 1 });
+    expect(preview.quote_token).toBe("tok_abc");
+    expect(preview.prorated_amount).toBe(27);
+
+    const added = await client.subscriptions.addSeats({
+      delta_seats: 1,
+      quote_token: preview.quote_token,
+    });
+    expect(added.seats.paid_seats).toBe(4);
+    expect(client.subscriptions.currentSeats()?.paid_seats).toBe(4);
+    expect(client.subscriptions.current()?.plan?.seats).toBe(4);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("parses SeatAvailabilityChanged 409 conflicts and 402/403 BillingError responses", async () => {
+    const refreshedQuote = {
+      quote_token: "tok_fresh",
+      current_paid_seats: 4,
+      new_paid_seats: 5,
+      delta_seats: 1,
+      assigned_seats: 4,
+      available_seats: 0,
+      proration_period: "Dec 27 – Jan 26",
+      proration_period_start: "2026-12-27T00:00:00.000Z",
+      proration_period_end: "2027-01-26T00:00:00.000Z",
+      prorated_amount: 27,
+      unit_price: 54,
+      renewal_amount: 270,
+      next_invoice_date: "2027-01-26T00:00:00.000Z",
+      total_due: 297,
+      currency: "EUR",
+    };
+
+    let call = 0;
+    const { client } = createMockClient(async () => {
+      call += 1;
+      if (call === 1) {
+        return jsonResponse(
+          {
+            conflict_type: "SeatAvailabilityChanged",
+            conflict: { quote: refreshedQuote },
+          },
+          409,
+        );
+      }
+      if (call === 2) {
+        return jsonResponse(
+          {
+            code: "PAYMENT_METHOD_REQUIRED",
+            message: "A valid payment method is required.",
+          },
+          402,
+        );
+      }
+      if (call === 3) {
+        return jsonResponse(
+          {
+            code: "SEAT_LIMIT_REACHED",
+            message: "Seat limit reached.",
+          },
+          403,
+        );
+      }
+      return jsonResponse(
+        {
+          code: "BILLING_UPDATE_FAILED",
+          message: "Card declined.",
+        },
+        402,
+      );
+    });
+
+    await expect(
+      client.subscriptions.addSeats({ delta_seats: 1, quote_token: "tok_old" }),
+    ).rejects.toSatisfy((err: unknown) => {
+      expect(err).toBeInstanceOf(ConflictError);
+      expect(isConflictError(err)).toBe(true);
+      const ce = err as ConflictError;
+      expect(ce.reason?.conflict_type).toBe("SeatAvailabilityChanged");
+      if (ce.reason?.conflict_type === "SeatAvailabilityChanged") {
+        expect(ce.reason.conflict.quote.quote_token).toBe("tok_fresh");
+      }
+      return true;
+    });
+
+    await expect(
+      client.subscriptions.addSeats({ delta_seats: 1 }),
+    ).rejects.toSatisfy((err: unknown) => {
+      expect(err).toBeInstanceOf(BillingError);
+      expect(isBillingError(err)).toBe(true);
+      expect((err as BillingError).code).toBe("PAYMENT_METHOD_REQUIRED");
+      expect((err as BillingError).status).toBe(402);
+      return true;
+    });
+
+    await expect(
+      client.subscriptions.addSeats({ delta_seats: 1 }),
+    ).rejects.toSatisfy((err: unknown) => {
+      expect(err).toBeInstanceOf(BillingError);
+      expect((err as BillingError).code).toBe("SEAT_LIMIT_REACHED");
+      expect((err as BillingError).status).toBe(403);
+      return true;
+    });
+
+    await expect(
+      client.subscriptions.addSeats({ delta_seats: 1 }),
+    ).rejects.toSatisfy((err: unknown) => {
+      expect(err).toBeInstanceOf(BillingError);
+      expect((err as BillingError).code).toBe("BILLING_UPDATE_FAILED");
+      expect((err as BillingError).status).toBe(402);
+      return true;
+    });
   });
 });

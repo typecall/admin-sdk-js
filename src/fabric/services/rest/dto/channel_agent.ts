@@ -11,6 +11,7 @@ export const ChannelAgentSettingsMessagesSchema = z.object({
 export const CreateChannelAgentRequestSchema = z.object({
   channel_id: z.string().min(1),
   agent_id: z.string().min(1),
+  is_active: z.boolean().optional(),
   instructions: z.string().nullable().optional(),
   instructions_voice: z.string().nullable().optional(),
   instructions_messages: z.string().nullable().optional(),
@@ -23,6 +24,7 @@ export type CreateChannelAgentRequest = z.infer<
 >;
 
 export const UpdateChannelAgentRequestSchema = z.object({
+  is_active: z.boolean().optional(),
   instructions: z.string().nullable().optional(),
   instructions_voice: z.string().nullable().optional(),
   instructions_messages: z.string().nullable().optional(),
