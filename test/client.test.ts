@@ -1406,14 +1406,14 @@ describe("TypecallAdmin", () => {
     ];
 
     const mockFetch = vi.fn().mockImplementation(async (url: string) => {
-      if (url.includes("/analytics/call-logs/cl-1/events")) {
+      if (url.includes("/analytics/calls/cl-1/events")) {
         return {
           ok: true,
           status: 200,
           json: async () => ({ data: mockEvents }),
         };
       }
-      if (url.includes("/analytics/call-logs")) {
+      if (url.includes("/analytics/calls")) {
         expect(url).toContain("user_id%5B%5D=usr_1");
         return {
           ok: true,
