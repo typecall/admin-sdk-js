@@ -169,6 +169,9 @@ export class TypecallAdmin {
   get analytics() {
     return this.restClient.analytics;
   }
+  get auditLogs() {
+    return this.restClient.auditLogs;
+  }
   get automations() {
     return this.restClient.automations;
   }

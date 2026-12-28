@@ -52,3 +52,17 @@ export interface RequestOptions extends Omit<RequestInit, "headers"> {
   headers?: Record<string, string>;
   query?: Record<string, string | number | boolean | undefined>;
 }
+
+export type {
+  AuditEvent,
+  AuditEventType,
+  AuditFieldChange,
+  AuditLog,
+  AuditLogCategory,
+  AuditLogSortDir,
+  AuditLogSortField,
+  EntityChangeEvent,
+  ExportAuditLogsRequest,
+  ListAuditLogsRequest,
+  PaginatedAuditLogsResponse,
+} from "./fabric/services/rest/dto/audit_log.js";

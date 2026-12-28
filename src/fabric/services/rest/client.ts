@@ -37,6 +37,7 @@ import { PaymentsClient } from "./client/payments.js";
 import { PaymentMethodsClient } from "./client/payment_methods.js";
 import { SubscriptionsClient } from "./client/subscriptions.js";
 import { AnalyticsClient } from "./client/analytics.js";
+import { AuditLogsClient } from "./client/audit_logs.js";
 import { AutomationsClient } from "./client/automations.js";
 import { IntegrationsClient } from "./client/integrations.js";
 import { IntegrationChannelsClient } from "./client/integration_channels.js";
@@ -85,6 +86,7 @@ export class WorkspaceRestClient implements RestTransport {
   readonly paymentMethods: PaymentMethodsClient;
   readonly subscriptions: SubscriptionsClient;
   readonly analytics: AnalyticsClient;
+  readonly auditLogs: AuditLogsClient;
   readonly automations: AutomationsClient;
   readonly integrations: IntegrationsClient;
   readonly integrationChannels: IntegrationChannelsClient;
@@ -122,6 +124,7 @@ export class WorkspaceRestClient implements RestTransport {
     this.paymentMethods = new PaymentMethodsClient(this);
     this.subscriptions = new SubscriptionsClient(this);
     this.analytics = new AnalyticsClient(this);
+    this.auditLogs = new AuditLogsClient(this);
     this.automations = new AutomationsClient(this);
     this.integrations = new IntegrationsClient(this);
     this.integrationChannels = new IntegrationChannelsClient(this);
