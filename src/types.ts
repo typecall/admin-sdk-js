@@ -55,6 +55,8 @@ export interface RequestOptions extends Omit<RequestInit, "headers"> {
 
 export type {
   AnalyticsDateWindow,
+  AnalyticsDirectoryChannel,
+  AnalyticsDirectoryUser,
   AnalyticsGranularity,
   AnalyticsPeriod,
   AnalyticsSeriesPeriod,
@@ -75,11 +77,16 @@ export type {
   ChargesSummarySeriesBucket,
   ChargesSummaryTotals,
   ExportCallLogsRequest,
+  GetAnalyticsDirectoryRequest,
   GetCallLogsRequest,
   GetCallsActivityRequest,
   GetCallsSummaryRequest,
   GetChannelPerformanceRequest,
   GetChargesSummaryRequest,
+  GetMemberPerformanceRequest,
+  MemberPerformanceResponse,
+  MemberPerformanceRow,
+  MemberPerformanceSortField,
 } from "./fabric/services/rest/dto/analytics.js";
 export type { PaginatedCallLogsResponse } from "./fabric/services/rest/client/analytics.js";
 

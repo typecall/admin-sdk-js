@@ -2,7 +2,45 @@ import { z } from "zod";
 
 export const WallboardThemeSchema = z.enum(["Dark", "Light", "System"]);
 
-export const WallboardTimeRangeSchema = z.enum(["Today"]);
+export const WallboardTimeRangeSchema = z.enum([
+  "Today",
+  "ThisWeek",
+  "ThisMonth",
+]);
+
+export const WallboardCallMetricSchema = z.enum([
+  "TotalCalls",
+  "AnsweredCalls",
+  "UnansweredCalls",
+  "TotalTalkTime",
+  "AverageTalkTime",
+  "AverageAnswerTime",
+  "MaxAnswerTime",
+  "AnswerRate",
+]);
+
+export const WallboardCallCategorySchema = z.enum([
+  "Incoming",
+  "Outgoing",
+  "Team",
+]);
+
+export const WallboardCallOutcomeSchema = z.enum([
+  "Answered",
+  "Busy",
+  "DoNotDisturb",
+  "Abandoned",
+  "Missed",
+  "NotConnected",
+  "Voicemail",
+  "Unreachable",
+]);
+
+export const WallboardCallFilterSchema = z.object({
+  categories: z.array(WallboardCallCategorySchema),
+  outcomes: z.array(WallboardCallOutcomeSchema),
+  tag_ids: z.array(z.string().min(1)),
+});
 
 export const WallboardWidgetLayoutSchema = z
   .object({
@@ -16,15 +54,33 @@ export const WallboardWidgetLayoutSchema = z
     path: ["w"],
   });
 
-export const WallboardTotalCallsWidgetSchema = z.object({
+export const WallboardCallMetricWidgetSchema = z.object({
   id: z.string().min(1),
   layout: WallboardWidgetLayoutSchema,
+  title: z.string().max(255).nullable().optional(),
+  metric: WallboardCallMetricSchema,
+  filter: WallboardCallFilterSchema.nullable().optional(),
+  time_range: WallboardTimeRangeSchema.nullable().optional(),
+});
+
+export const WallboardMemberLeaderboardWidgetSchema = z.object({
+  id: z.string().min(1),
+  layout: WallboardWidgetLayoutSchema,
+  title: z.string().max(255).nullable().optional(),
+  metric: WallboardCallMetricSchema,
+  filter: WallboardCallFilterSchema.nullable().optional(),
+  time_range: WallboardTimeRangeSchema.nullable().optional(),
+  limit: z.number().int().min(1).max(50),
 });
 
 export const WallboardWidgetSchema = z.discriminatedUnion("widget_type", [
   z.object({
-    widget_type: z.literal("TotalCalls"),
-    widget: WallboardTotalCallsWidgetSchema,
+    widget_type: z.literal("CallMetric"),
+    widget: WallboardCallMetricWidgetSchema,
+  }),
+  z.object({
+    widget_type: z.literal("MemberLeaderboard"),
+    widget: WallboardMemberLeaderboardWidgetSchema,
   }),
 ]);
 

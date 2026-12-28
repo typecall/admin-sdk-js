@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { TypecallAdmin } from "../src/client";
+import { CreateWallboardRequestSchema } from "../src/fabric/services/rest/dto/wallboard";
 
 describe("AnalyticsClient", () => {
   it("serializes call log filters, sorting, search, find, charges, and CSV export", async () => {
@@ -249,5 +250,130 @@ describe("AnalyticsClient", () => {
     expect(chargesUrl.searchParams.getAll("category[]")).toEqual([
       "OutgoingCall",
     ]);
+  });
+
+  it("calls member performance and terse analytics directory endpoints", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              period: {
+                from: "2026-12-28T00:00:00+00:00",
+                to: "2027-01-03T23:59:59+00:00",
+                timezone: "Europe/Malta",
+              },
+              members: [
+                {
+                  user_id: "usr-1",
+                  total_calls: 112,
+                  answered_calls: 97,
+                  unanswered_calls: 15,
+                  answer_rate: 0.8661,
+                  total_talk_time_ms: 4571000,
+                  avg_talk_time_ms: 47124,
+                  avg_answer_time_ms: 12000,
+                  max_answer_time_ms: 33000,
+                },
+              ],
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: [
+              {
+                id: "usr-1",
+                first_name: "Munaf",
+                last_name: "Balluwala",
+                extension: "39652",
+                avatar_path: null,
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: [{ id: "ch-1", name: "Outbound" }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+
+    const admin = new TypecallAdmin({
+      baseUrl: "https://rest.typecall.dev",
+      accessToken: "jwt-token",
+      fetch: fetchMock,
+    });
+    admin.setWorkspaceId("ws-1");
+
+    const members = await admin.analytics.getMemberPerformance({
+      from: "2026-12-28",
+      to: "2027-01-03",
+      timezone: "Europe/Malta",
+      category: ["Outgoing"],
+      sort_by: "total_talk_time_ms",
+      sort_dir: "desc",
+      limit: 10,
+    });
+    expect(members.members).toHaveLength(1);
+    expect(members.members[0].user_id).toBe("usr-1");
+    const perfUrl = new URL(fetchMock.mock.calls[0][0] as string);
+    expect(perfUrl.pathname).toBe("/analytics/members/performance");
+    expect(perfUrl.searchParams.getAll("category[]")).toEqual(["Outgoing"]);
+    expect(perfUrl.searchParams.get("sort_by")).toBe("total_talk_time_ms");
+    expect(perfUrl.searchParams.get("limit")).toBe("10");
+
+    const users = await admin.analytics.listUsers({ channel_ids: ["ch-1"] });
+    expect(users[0].extension).toBe("39652");
+    const usersUrl = new URL(fetchMock.mock.calls[1][0] as string);
+    expect(usersUrl.pathname).toBe("/analytics/users");
+    expect(usersUrl.searchParams.getAll("channel_ids[]")).toEqual(["ch-1"]);
+
+    const channels = await admin.analytics.listChannels();
+    expect(channels).toEqual([{ id: "ch-1", name: "Outbound" }]);
+    const channelsUrl = new URL(fetchMock.mock.calls[2][0] as string);
+    expect(channelsUrl.pathname).toBe("/analytics/channels");
+  });
+
+  it("validates CallMetric and MemberLeaderboard wallboard widgets", () => {
+    const parsed = CreateWallboardRequestSchema.parse({
+      name: "AHC Outbound",
+      timezone: "Europe/Malta",
+      theme: "Dark",
+      time_range: "ThisWeek",
+      widgets: [
+        {
+          widget_type: "CallMetric",
+          widget: {
+            id: "w-1",
+            layout: { x: 0, y: 0, w: 3, h: 2 },
+            title: "Failed Calls",
+            metric: "UnansweredCalls",
+            filter: { categories: ["Outgoing"], outcomes: [], tag_ids: [] },
+          },
+        },
+        {
+          widget_type: "MemberLeaderboard",
+          widget: {
+            id: "w-2",
+            layout: { x: 0, y: 2, w: 4, h: 4 },
+            title: "Daily Calls",
+            metric: "TotalCalls",
+            filter: { categories: ["Outgoing"], outcomes: [], tag_ids: [] },
+            time_range: "Today",
+            limit: 10,
+          },
+        },
+      ],
+    });
+    expect(parsed.widgets).toHaveLength(2);
   });
 });

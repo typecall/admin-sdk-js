@@ -1,17 +1,22 @@
 import type { CallEvent, CallLog } from "../../../domains/analytics/call.js";
 import type { Utterance } from "../../../domains/analytics/utterance.js";
 import type {
+  AnalyticsDirectoryChannel,
+  AnalyticsDirectoryUser,
   CallCharge,
   CallsActivityResponse,
   CallsSummaryResponse,
   ChannelPerformanceResponse,
   ChargesSummaryResponse,
   ExportCallLogsRequest,
+  GetAnalyticsDirectoryRequest,
   GetCallLogsRequest,
   GetCallsActivityRequest,
   GetCallsSummaryRequest,
   GetChannelPerformanceRequest,
   GetChargesSummaryRequest,
+  GetMemberPerformanceRequest,
+  MemberPerformanceResponse,
 } from "../dto/analytics.js";
 import { isNotFoundError } from "../errors.js";
 import { BaseResourceClient } from "./base.js";
@@ -195,6 +200,50 @@ export class AnalyticsClient extends BaseResourceClient {
 
     return this.transport.requestData<ChannelPerformanceResponse>(
       `/analytics/channels/performance?${query.toString()}`,
+    );
+  }
+
+  getMemberPerformance(
+    params: GetMemberPerformanceRequest,
+  ): Promise<MemberPerformanceResponse> {
+    const query = new URLSearchParams();
+    query.append("from", params.from);
+    query.append("to", params.to);
+    if (params.timezone) query.append("timezone", params.timezone);
+    if (params.sort_by) query.append("sort_by", params.sort_by);
+    if (params.sort_dir) query.append("sort_dir", params.sort_dir);
+    if (params.limit !== undefined) query.append("limit", String(params.limit));
+    appendArray(query, "channel_ids", params.channel_ids);
+    appendArray(query, "category", params.category);
+    appendArray(query, "outcome", params.outcome);
+    appendArray(query, "tag_ids", params.tag_ids);
+
+    return this.transport.requestData<MemberPerformanceResponse>(
+      `/analytics/members/performance?${query.toString()}`,
+    );
+  }
+
+  listUsers(
+    params: GetAnalyticsDirectoryRequest = {},
+  ): Promise<AnalyticsDirectoryUser[]> {
+    const query = new URLSearchParams();
+    appendArray(query, "channel_ids", params.channel_ids);
+    const qs = query.toString();
+
+    return this.transport.requestData<AnalyticsDirectoryUser[]>(
+      `/analytics/users${qs ? `?${qs}` : ""}`,
+    );
+  }
+
+  listChannels(
+    params: GetAnalyticsDirectoryRequest = {},
+  ): Promise<AnalyticsDirectoryChannel[]> {
+    const query = new URLSearchParams();
+    appendArray(query, "channel_ids", params.channel_ids);
+    const qs = query.toString();
+
+    return this.transport.requestData<AnalyticsDirectoryChannel[]>(
+      `/analytics/channels${qs ? `?${qs}` : ""}`,
     );
   }
 

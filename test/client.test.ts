@@ -2426,8 +2426,12 @@ describe("TypecallAdmin", () => {
       time_range: "Today",
       widgets: [
         {
-          widget_type: "TotalCalls",
-          widget: { id: "w-1", layout: { x: 0, y: 0, w: 3, h: 2 } },
+          widget_type: "CallMetric",
+          widget: {
+            id: "w-1",
+            layout: { x: 0, y: 0, w: 3, h: 2 },
+            metric: "TotalCalls",
+          },
         },
       ],
       created_at: "2026-12-22T10:00:00.000Z",
@@ -2487,10 +2491,15 @@ describe("TypecallAdmin", () => {
       name: "Support Display",
       timezone: "UTC",
       theme: "Light",
+      time_range: "ThisWeek",
       widgets: [
         {
-          widget_type: "TotalCalls",
-          widget: { id: "w-2", layout: { x: 0, y: 0, w: 6, h: 2 } },
+          widget_type: "CallMetric",
+          widget: {
+            id: "w-2",
+            layout: { x: 0, y: 0, w: 6, h: 2 },
+            metric: "TotalCalls",
+          },
         },
       ],
     });

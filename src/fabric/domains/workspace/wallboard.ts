@@ -1,12 +1,29 @@
 // DO NOT EDIT — auto-generated
 
+import type { CallCategory, CallOutcome } from "../../common/call.js";
 import type { EntityDeleted } from "../../common/entity.js";
 
 export type WallboardTheme = "Dark" | "Light" | "System";
 
-export type WallboardTimeRange = "Today";
+export type WallboardTimeRange = "Today" | "ThisWeek" | "ThisMonth";
 
-export type WallboardWidgetType = "TotalCalls";
+export type WallboardCallMetric =
+  | "TotalCalls"
+  | "AnsweredCalls"
+  | "UnansweredCalls"
+  | "TotalTalkTime"
+  | "AverageTalkTime"
+  | "AverageAnswerTime"
+  | "MaxAnswerTime"
+  | "AnswerRate";
+
+export type WallboardWidgetType = "CallMetric" | "MemberLeaderboard";
+
+export interface WallboardCallFilter {
+  categories: CallCategory[];
+  outcomes: CallOutcome[];
+  tag_ids: string[];
+}
 
 export interface WallboardWidgetLayout {
   x: number;
@@ -15,12 +32,28 @@ export interface WallboardWidgetLayout {
   h: number;
 }
 
-export interface WallboardTotalCallsWidget {
+export interface WallboardCallMetricWidget {
   id: string;
   layout: WallboardWidgetLayout;
+  title?: string | null;
+  metric: WallboardCallMetric;
+  filter?: WallboardCallFilter | null;
+  time_range?: WallboardTimeRange | null;
 }
 
-export type WallboardWidget = { widget_type: "TotalCalls"; widget: WallboardTotalCallsWidget };
+export interface WallboardMemberLeaderboardWidget {
+  id: string;
+  layout: WallboardWidgetLayout;
+  title?: string | null;
+  metric: WallboardCallMetric;
+  filter?: WallboardCallFilter | null;
+  time_range?: WallboardTimeRange | null;
+  limit: number;
+}
+
+export type WallboardWidget =
+  | { widget_type: "CallMetric"; widget: WallboardCallMetricWidget }
+  | { widget_type: "MemberLeaderboard"; widget: WallboardMemberLeaderboardWidget };
 
 export interface Wallboard {
   id: string;

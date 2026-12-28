@@ -199,6 +199,63 @@ export interface ChannelPerformanceResponse {
   channels: ChannelPerformanceRow[];
 }
 
+export type MemberPerformanceSortField =
+  | "total_calls"
+  | "answered_calls"
+  | "unanswered_calls"
+  | "answer_rate"
+  | "total_talk_time_ms"
+  | "avg_talk_time_ms"
+  | "avg_answer_time_ms"
+  | "max_answer_time_ms";
+
+export interface GetMemberPerformanceRequest {
+  from: string;
+  to: string;
+  timezone?: string;
+  channel_ids?: string[];
+  category?: (CallCategory | string)[];
+  outcome?: (CallOutcome | string)[];
+  tag_ids?: string[];
+  sort_by?: MemberPerformanceSortField;
+  sort_dir?: AnalyticsSortDir;
+  limit?: number;
+}
+
+export interface MemberPerformanceRow {
+  user_id: string;
+  total_calls: number;
+  answered_calls: number;
+  unanswered_calls: number;
+  answer_rate: number | null;
+  total_talk_time_ms: number;
+  avg_talk_time_ms: number | null;
+  avg_answer_time_ms: number | null;
+  max_answer_time_ms: number | null;
+}
+
+export interface MemberPerformanceResponse {
+  period: AnalyticsPeriod;
+  members: MemberPerformanceRow[];
+}
+
+export interface GetAnalyticsDirectoryRequest {
+  channel_ids?: string[];
+}
+
+export interface AnalyticsDirectoryUser {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  extension: string | null;
+  avatar_path: string | null;
+}
+
+export interface AnalyticsDirectoryChannel {
+  id: string;
+  name: string;
+}
+
 export interface GetChargesSummaryRequest {
   from: string;
   to: string;
