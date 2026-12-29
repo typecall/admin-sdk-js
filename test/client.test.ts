@@ -2424,6 +2424,8 @@ describe("TypecallAdmin", () => {
       timezone: "Europe/Malta",
       theme: "Dark",
       time_range: "Today",
+      orientation: "Landscape",
+      layout_mode: "Auto",
       widgets: [
         {
           widget_type: "CallMetric",
@@ -2459,6 +2461,34 @@ describe("TypecallAdmin", () => {
             status: 201,
             json: async () => ({
               data: { ...mockWallboard, id: "wb-2", name: body.name },
+            }),
+          };
+        }
+        if (
+          url.endsWith("/wallboards/wb-2/snapshot") &&
+          (!init?.method || init.method === "GET")
+        ) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: {
+                wallboard_id: "wb-2",
+                generated_at: "2026-12-29T08:30:00+00:00",
+                timezone: "UTC",
+                widgets: {
+                  "w-2": {
+                    widget_type: "CallMetric",
+                    metric: "TotalCalls",
+                    time_range: "ThisWeek",
+                    period: {
+                      from: "2026-12-28T00:00:00+00:00",
+                      to: "2027-01-03T23:59:59+00:00",
+                    },
+                    value: 337,
+                  },
+                },
+              },
             }),
           };
         }
@@ -2505,6 +2535,13 @@ describe("TypecallAdmin", () => {
     });
     const created = await client.wallboards.create(payload);
     expect(created.id).toBe("wb-2");
+
+    const snapshot = await client.wallboards.getSnapshot("wb-2");
+    expect(snapshot.wallboard_id).toBe("wb-2");
+    expect(snapshot.widgets["w-2"]).toMatchObject({
+      widget_type: "CallMetric",
+      value: 337,
+    });
 
     const updated = await client.wallboards.update("wb-2", { theme: "System" });
     expect(updated.theme).toBe("System");

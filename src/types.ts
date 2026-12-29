@@ -103,3 +103,12 @@ export type {
   ListAuditLogsRequest,
   PaginatedAuditLogsResponse,
 } from "./fabric/services/rest/dto/audit_log.js";
+
+export type {
+  WallboardCallMetricSnapshot,
+  WallboardLeaderboardRow,
+  WallboardMemberLeaderboardSnapshot,
+  WallboardSnapshot,
+  WallboardSnapshotPeriod,
+  WallboardWidgetSnapshot,
+} from "./fabric/services/rest/dto/wallboard.js";

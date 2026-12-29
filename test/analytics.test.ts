@@ -349,6 +349,8 @@ describe("AnalyticsClient", () => {
       timezone: "Europe/Malta",
       theme: "Dark",
       time_range: "ThisWeek",
+      orientation: "Portrait",
+      layout_mode: "Auto",
       widgets: [
         {
           widget_type: "CallMetric",
@@ -375,5 +377,7 @@ describe("AnalyticsClient", () => {
       ],
     });
     expect(parsed.widgets).toHaveLength(2);
+    expect(parsed.orientation).toBe("Portrait");
+    expect(parsed.layout_mode).toBe("Auto");
   });
 });

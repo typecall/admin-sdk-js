@@ -7,6 +7,10 @@ export type WallboardTheme = "Dark" | "Light" | "System";
 
 export type WallboardTimeRange = "Today" | "ThisWeek" | "ThisMonth";
 
+export type WallboardOrientation = "Landscape" | "Portrait";
+
+export type WallboardLayoutMode = "Auto" | "Custom";
+
 export type WallboardCallMetric =
   | "TotalCalls"
   | "AnsweredCalls"
@@ -62,6 +66,8 @@ export interface Wallboard {
   timezone: string;
   theme: WallboardTheme;
   time_range: WallboardTimeRange;
+  orientation: WallboardOrientation;
+  layout_mode: WallboardLayoutMode;
   widgets: WallboardWidget[];
   created_at: string;
   updated_at: string;

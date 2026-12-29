@@ -2,6 +2,7 @@ import type { Wallboard } from "../../../domains/workspace/wallboard.js";
 import type {
   CreateWallboardRequest,
   UpdateWallboardRequest,
+  WallboardSnapshot,
 } from "../dto/wallboard.js";
 import { BaseResourceClient } from "./base.js";
 
@@ -34,6 +35,12 @@ export class WallboardsClient extends BaseResourceClient<Wallboard> {
     this.setItem(item);
     this.bump();
     return item;
+  }
+
+  async getSnapshot(id: string): Promise<WallboardSnapshot> {
+    return this.transport.requestData<WallboardSnapshot>(
+      `/wallboards/${id}/snapshot`,
+    );
   }
 
   async create(data: CreateWallboardRequest): Promise<Wallboard> {

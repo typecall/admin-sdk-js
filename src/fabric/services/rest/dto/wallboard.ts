@@ -1,3 +1,7 @@
+import type {
+  WallboardCallMetric,
+  WallboardTimeRange,
+} from "../../../domains/workspace/wallboard.js";
 import { z } from "zod";
 
 export const WallboardThemeSchema = z.enum(["Dark", "Light", "System"]);
@@ -7,6 +11,10 @@ export const WallboardTimeRangeSchema = z.enum([
   "ThisWeek",
   "ThisMonth",
 ]);
+
+export const WallboardOrientationSchema = z.enum(["Landscape", "Portrait"]);
+
+export const WallboardLayoutModeSchema = z.enum(["Auto", "Custom"]);
 
 export const WallboardCallMetricSchema = z.enum([
   "TotalCalls",
@@ -89,6 +97,8 @@ export const CreateWallboardRequestSchema = z.object({
   timezone: z.string().min(1, "Timezone is required"),
   theme: WallboardThemeSchema.optional(),
   time_range: WallboardTimeRangeSchema.optional(),
+  orientation: WallboardOrientationSchema.optional(),
+  layout_mode: WallboardLayoutModeSchema.optional(),
   widgets: z.array(WallboardWidgetSchema).optional(),
 });
 
@@ -102,3 +112,43 @@ export const UpdateWallboardRequestSchema =
 export type UpdateWallboardRequest = z.infer<
   typeof UpdateWallboardRequestSchema
 >;
+
+export interface WallboardSnapshotPeriod {
+  from: string;
+  to: string;
+}
+
+export interface WallboardCallMetricSnapshot {
+  widget_type: "CallMetric";
+  metric: WallboardCallMetric;
+  time_range: WallboardTimeRange;
+  period: WallboardSnapshotPeriod;
+  value: number | null;
+}
+
+export interface WallboardLeaderboardRow {
+  user_id: string;
+  first_name: string | null;
+  last_name: string | null;
+  extension: string | null;
+  avatar_path: string | null;
+  value: number;
+}
+
+export interface WallboardMemberLeaderboardSnapshot {
+  widget_type: "MemberLeaderboard";
+  metric: WallboardCallMetric;
+  time_range: WallboardTimeRange;
+  period: WallboardSnapshotPeriod;
+  rows: WallboardLeaderboardRow[];
+}
+
+export type WallboardWidgetSnapshot =
+  WallboardCallMetricSnapshot | WallboardMemberLeaderboardSnapshot;
+
+export interface WallboardSnapshot {
+  wallboard_id: string;
+  generated_at: string;
+  timezone: string;
+  widgets: Record<string, WallboardWidgetSnapshot>;
+}
