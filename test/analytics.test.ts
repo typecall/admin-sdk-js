@@ -343,41 +343,52 @@ describe("AnalyticsClient", () => {
     expect(channelsUrl.pathname).toBe("/analytics/channels");
   });
 
-  it("validates CallMetric and MemberLeaderboard wallboard widgets", () => {
+  it("validates CallMetric and MemberLeaderboard wallboard pages and widgets", () => {
     const parsed = CreateWallboardRequestSchema.parse({
       name: "AHC Outbound",
       timezone: "Europe/Malta",
       theme: "Dark",
       time_range: "ThisWeek",
       orientation: "Portrait",
-      layout_mode: "Auto",
-      widgets: [
+      display_duration_ms: 20000,
+      pages: [
         {
-          widget_type: "CallMetric",
-          widget: {
-            id: "w-1",
-            layout: { x: 0, y: 0, w: 3, h: 2 },
-            title: "Failed Calls",
-            metric: "UnansweredCalls",
-            filter: { categories: ["Outgoing"], outcomes: [], tag_ids: [] },
-          },
-        },
-        {
-          widget_type: "MemberLeaderboard",
-          widget: {
-            id: "w-2",
-            layout: { x: 0, y: 2, w: 4, h: 4 },
-            title: "Daily Calls",
-            metric: "TotalCalls",
-            filter: { categories: ["Outgoing"], outcomes: [], tag_ids: [] },
-            time_range: "Today",
-            limit: 10,
-          },
+          id: "p-1",
+          name: "Overview",
+          layout_mode: "Auto",
+          time_range: null,
+          display_duration_ms: null,
+          widgets: [
+            {
+              widget_type: "CallMetric",
+              widget: {
+                id: "w-1",
+                layout: { x: 0, y: 0, w: 3, h: 2 },
+                title: "Failed Calls",
+                metric: "UnansweredCalls",
+                filter: { categories: ["Outgoing"], outcomes: [], tag_ids: [] },
+              },
+            },
+            {
+              widget_type: "MemberLeaderboard",
+              widget: {
+                id: "w-2",
+                layout: { x: 0, y: 2, w: 4, h: 4 },
+                title: "Daily Calls",
+                metric: "TotalCalls",
+                filter: { categories: ["Outgoing"], outcomes: [], tag_ids: [] },
+                time_range: "Today",
+                limit: 10,
+              },
+            },
+          ],
         },
       ],
     });
-    expect(parsed.widgets).toHaveLength(2);
     expect(parsed.orientation).toBe("Portrait");
-    expect(parsed.layout_mode).toBe("Auto");
+    expect(parsed.display_duration_ms).toBe(20000);
+    expect(parsed.pages).toHaveLength(1);
+    expect(parsed.pages?.[0].layout_mode).toBe("Auto");
+    expect(parsed.pages?.[0].widgets).toHaveLength(2);
   });
 });

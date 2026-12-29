@@ -57,7 +57,19 @@ export interface WallboardMemberLeaderboardWidget {
 
 export type WallboardWidget =
   | { widget_type: "CallMetric"; widget: WallboardCallMetricWidget }
-  | { widget_type: "MemberLeaderboard"; widget: WallboardMemberLeaderboardWidget };
+  | {
+      widget_type: "MemberLeaderboard";
+      widget: WallboardMemberLeaderboardWidget;
+    };
+
+export interface WallboardPage {
+  id: string;
+  name: string;
+  layout_mode: WallboardLayoutMode;
+  time_range?: WallboardTimeRange | null;
+  display_duration_ms?: number | null;
+  widgets: WallboardWidget[];
+}
 
 export interface Wallboard {
   id: string;
@@ -67,8 +79,8 @@ export interface Wallboard {
   theme: WallboardTheme;
   time_range: WallboardTimeRange;
   orientation: WallboardOrientation;
-  layout_mode: WallboardLayoutMode;
-  widgets: WallboardWidget[];
+  display_duration_ms: number;
+  pages: WallboardPage[];
   created_at: string;
   updated_at: string;
   deleted_at?: string | null;

@@ -92,14 +92,23 @@ export const WallboardWidgetSchema = z.discriminatedUnion("widget_type", [
   }),
 ]);
 
+export const WallboardPageSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().max(255),
+  layout_mode: WallboardLayoutModeSchema.optional(),
+  time_range: WallboardTimeRangeSchema.nullable().optional(),
+  display_duration_ms: z.number().int().min(0).nullable().optional(),
+  widgets: z.array(WallboardWidgetSchema),
+});
+
 export const CreateWallboardRequestSchema = z.object({
   name: z.string().min(1, "Name is required").max(255),
   timezone: z.string().min(1, "Timezone is required"),
   theme: WallboardThemeSchema.optional(),
   time_range: WallboardTimeRangeSchema.optional(),
   orientation: WallboardOrientationSchema.optional(),
-  layout_mode: WallboardLayoutModeSchema.optional(),
-  widgets: z.array(WallboardWidgetSchema).optional(),
+  display_duration_ms: z.number().int().min(0).optional(),
+  pages: z.array(WallboardPageSchema).min(1).optional(),
 });
 
 export type CreateWallboardRequest = z.infer<
