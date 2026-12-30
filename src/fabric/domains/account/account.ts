@@ -1,7 +1,7 @@
 // DO NOT EDIT — auto-generated
 
 import type { EntityDeleted } from "../../common/entity.js";
-import type { UserAvailability, UserRole } from "../../common/user.js";
+import type { UserAvailability, UserPreferences, UserRole } from "../../common/user.js";
 
 export interface Account {
   id: string;
@@ -20,6 +20,7 @@ export interface Account {
   updated_at: string;
   deleted_at?: string | null;
   suspended_at?: string | null;
+  preferences?: UserPreferences | null;
 }
 
 export interface AccountWorkspace {

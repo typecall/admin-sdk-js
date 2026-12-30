@@ -126,10 +126,28 @@ export type {
 } from "./fabric/services/rest/dto/invitation.js";
 export type {
   CreateUserRequest,
+  PartialConsoleNotificationPreferences,
+  PartialNotificationChannelPreference,
+  PartialNotificationPreferences,
+  PartialUserPreferences,
   RestoreUserAccessRequest,
   UpdateUserRequest,
   UserLookupAccountSummary,
   UserLookupMatchType,
   UserLookupResponse,
 } from "./fabric/services/rest/dto/user.js";
+export type {
+  AccountFileDownloadLink,
+  AccountFileUploadLink,
+  AccountManagedBy,
+  AccountSecuritySummary,
+  SecurityPortalSection,
+} from "./fabric/services/account/account.js";
+export type {
+  ConsoleNotificationPreferences,
+  DateFormat,
+  NotificationChannelPreference,
+  NotificationPreferences,
+  UserPreferences,
+} from "./fabric/common/user.js";
 export type { WorkspaceJoinResult } from "./fabric/services/rest/dto/workspace.js";

@@ -63,6 +63,20 @@ export class UsersClient extends BaseResourceClient<User> {
     return user;
   }
 
+  /**
+   * Temporary bridge: pulls authoritative account identity & preferences from
+   * uc-account-rs and fans out across all workspaces for the caller on this shard.
+   * Remove once AccountEvent::Upserted pubsub is in place.
+   */
+  async syncMe(): Promise<User> {
+    const user = await this.transport.requestData<User>("/users/me/sync", {
+      method: "POST",
+    });
+    this.setItem(user);
+    this.bump();
+    return user;
+  }
+
   async delete(id: string): Promise<void> {
     await this.transport.request<void>(`/users/${id}`, { method: "DELETE" });
     this.removeItem(id);

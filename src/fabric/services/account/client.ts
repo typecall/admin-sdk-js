@@ -1,6 +1,12 @@
 import type { Account } from "../../domains/account/account.js";
 import { RestError, NotFoundError } from "../rest/errors.js";
-import type { GetAccountResponse, RefreshTokenResponse } from "./account.js";
+import type {
+  AccountFileDownloadLink,
+  AccountFileUploadLink,
+  AccountSecuritySummary,
+  RefreshTokenResponse,
+  SecurityPortalSection,
+} from "./account.js";
 
 export type FetchFn = (
   input: string | URL | Request,
@@ -23,6 +29,10 @@ export class AccountClient {
     this.baseUrl = config.baseUrl.replace(/\/$/, "");
     this.accessToken = config.accessToken;
     this.fetchFn = config.fetch ?? globalThis.fetch.bind(globalThis);
+  }
+
+  getBaseUrl(): string {
+    return this.baseUrl;
   }
 
   getToken(): string {
@@ -66,24 +76,24 @@ export class AccountClient {
     this.accessToken = "";
   }
 
-  /**
-   * GET /api/account
-   * Fetches the currently authenticated account and associated workspaces.
-   * Automatically refreshes and retries once if a 401 Unauthorized is encountered.
-   */
-  async getAccount(): Promise<Account> {
+  private async requestData<T>(
+    path: string,
+    init: RequestInit = {},
+  ): Promise<T> {
+    const normalizedPath = path.startsWith("/") ? path : `/${path}`;
     const doFetch = (token: string) =>
-      this.fetchFn(`${this.baseUrl}/api/account`, {
-        method: "GET",
+      this.fetchFn(`${this.baseUrl}${normalizedPath}`, {
+        ...init,
         headers: {
           Accept: "application/json",
+          ...(init.body ? { "Content-Type": "application/json" } : {}),
+          ...(init.headers as Record<string, string> | undefined),
           Authorization: `Bearer ${token}`,
         },
       });
 
     let res = await doFetch(this.accessToken);
 
-    // If 401, rotate token via the HttpOnly cookie and retry once
     if (res.status === 401) {
       const newToken = await this.refreshToken();
       res = await doFetch(newToken);
@@ -97,7 +107,94 @@ export class AccountClient {
       throw new RestError(res.status, res.statusText, errorText);
     }
 
-    const json = (await res.json()) as GetAccountResponse;
+    const json = (await res.json()) as { data: T };
     return json.data;
+  }
+
+  /**
+   * GET /api/account
+   * Fetches the currently authenticated account, workspaces, and resolved preferences.
+   */
+  async getAccount(): Promise<Account> {
+    return this.requestData<Account>("/api/account", { method: "GET" });
+  }
+
+  /**
+   * GET /api/account/security
+   * Fetches read-only account security summary & domain-managed status.
+   */
+  async getSecuritySummary(): Promise<AccountSecuritySummary> {
+    return this.requestData<AccountSecuritySummary>("/api/account/security", {
+      method: "GET",
+    });
+  }
+
+  /**
+   * GET /api/files/link/upload
+   * Issues a short-lived presigned S3 PUT URL for account-scoped avatars.
+   */
+  async getUploadLink(
+    category: "Avatar" = "Avatar",
+    extension = "png",
+  ): Promise<AccountFileUploadLink> {
+    const params = new URLSearchParams({
+      category,
+      extension: extension.replace(/^\./, "").toLowerCase(),
+    });
+    return this.requestData<AccountFileUploadLink>(
+      `/api/files/link/upload?${params.toString()}`,
+      { method: "GET" },
+    );
+  }
+
+  /**
+   * GET /api/files/link/download
+   * Issues a short-lived presigned S3 GET URL for an account-scoped file.
+   */
+  async getDownloadLink(
+    path: string,
+    workspaceId?: string,
+  ): Promise<AccountFileDownloadLink> {
+    const params = new URLSearchParams({ path });
+    return this.requestData<AccountFileDownloadLink>(
+      `/api/files/link/download?${params.toString()}`,
+      {
+        method: "GET",
+        headers: workspaceId ? { "X-Workspace-ID": workspaceId } : undefined,
+      },
+    );
+  }
+
+  /**
+   * Uploads an avatar directly to account S3 via a presigned temporary upload URL.
+   * Returns the S3 object path to persist via workspace `users.update(selfId, { avatar_path })`.
+   */
+  async uploadAvatarBlob(
+    blob: Blob | ArrayBuffer,
+    extension = "png",
+  ): Promise<{ path: string }> {
+    const { url, path } = await this.getUploadLink("Avatar", extension);
+    const response = await this.fetchFn(url, {
+      method: "PUT",
+      body: blob,
+    });
+    if (!response.ok) {
+      throw new Error(
+        `Account avatar S3 upload failed: ${response.statusText}`,
+      );
+    }
+    return { path };
+  }
+
+  /**
+   * Builds a canonical deep-link URL to the Typecall Account Security Portal.
+   */
+  getSecurityPortalUrl(
+    section?: SecurityPortalSection,
+    returnTo?: "console" | "app",
+  ): string {
+    const path = section ? `/security/${section}` : "/security";
+    const query = returnTo ? `?return_to=${encodeURIComponent(returnTo)}` : "";
+    return `${this.baseUrl}${path}${query}`;
   }
 }

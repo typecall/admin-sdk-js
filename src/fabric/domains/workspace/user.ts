@@ -2,7 +2,7 @@
 
 import type { EntityDeleted } from "../../common/entity.js";
 import type { Handle } from "../../common/handle.js";
-import type { UserAvailability, UserRole } from "../../common/user.js";
+import type { UserAvailability, UserPreferences, UserRole } from "../../common/user.js";
 
 export interface EndCallSettings {
   play_greeting: boolean;
@@ -52,6 +52,7 @@ export type User = {
   updated_at: string;
   deleted_at?: string | null;
   suspended_at?: string | null;
+  preferences?: UserPreferences | null;
 } & UserRedirectAction;
 
 export type UserEvent =

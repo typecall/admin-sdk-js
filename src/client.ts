@@ -204,6 +204,14 @@ export class TypecallAdmin {
   }
 
   /**
+   * Returns the AccountClient for direct global account API calls
+   * (security summary, temporary avatar upload links, security portal URLs).
+   */
+  get accountService(): AccountClient {
+    return this.accountClient;
+  }
+
+  /**
    * Returns the currently cached Account, if loaded.
    */
   get account(): Account | undefined {

@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type { Handle } from "../../../common/handle.js";
+import type { LanguageCode } from "../../../common/language.js";
+import type { DateFormat } from "../../../common/user.js";
 import type {
   EndCallSettings,
   ForwardCallSettings,
@@ -73,7 +75,59 @@ export const CreateUserRequestSchema = z.object({
 
 export type CreateUserRequest = z.infer<typeof CreateUserRequestSchema>;
 
-export const UpdateUserRequestSchema = CreateUserRequestSchema.partial();
+export interface PartialNotificationChannelPreference {
+  in_app?: boolean;
+  email?: boolean;
+}
+
+export interface PartialConsoleNotificationPreferences {
+  access?: PartialNotificationChannelPreference;
+  workspace?: PartialNotificationChannelPreference;
+}
+
+export interface PartialNotificationPreferences {
+  console?: PartialConsoleNotificationPreferences;
+}
+
+export interface PartialUserPreferences {
+  language?: LanguageCode | null;
+  date_format?: DateFormat | null;
+  notifications?: PartialNotificationPreferences;
+}
+
+export const PartialUserPreferencesSchema = z.object({
+  language: z.custom<LanguageCode>().nullable().optional(),
+  date_format: z
+    .enum(["DayMonthYear", "MonthDayYear", "YearMonthDay"])
+    .nullable()
+    .optional(),
+  notifications: z
+    .object({
+      console: z
+        .object({
+          access: z
+            .object({
+              in_app: z.boolean().optional(),
+              email: z.boolean().optional(),
+            })
+            .optional(),
+          workspace: z
+            .object({
+              in_app: z.boolean().optional(),
+              email: z.boolean().optional(),
+            })
+            .optional(),
+        })
+        .optional(),
+    })
+    .optional(),
+});
+
+export const UpdateUserRequestSchema = CreateUserRequestSchema.partial().extend(
+  {
+    preferences: PartialUserPreferencesSchema.optional(),
+  },
+);
 export type UpdateUserRequest = z.infer<typeof UpdateUserRequestSchema>;
 
 export type UserLookupMatchType =
