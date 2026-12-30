@@ -5,7 +5,10 @@ export const ChannelAgentSettingsVoiceSchema = z.object({
 });
 
 export const ChannelAgentSettingsMessagesSchema = z.object({
-  allow_handoff: z.boolean().optional(),
+  is_enabled: z.boolean().optional(),
+  business_hours_id: z.string().uuid().nullable().optional(),
+  handoff_on_customer_request: z.boolean().optional(),
+  handoff_on_low_confidence: z.boolean().optional(),
 });
 
 export const CreateChannelAgentRequestSchema = z.object({

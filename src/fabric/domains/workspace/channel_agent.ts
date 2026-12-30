@@ -7,7 +7,10 @@ export interface SettingsVoice {
 }
 
 export interface SettingsMessages {
-  allow_handoff: boolean;
+  is_enabled: boolean;
+  business_hours_id?: string | null;
+  handoff_on_customer_request: boolean;
+  handoff_on_low_confidence: boolean;
 }
 
 export interface ChannelAgent {
