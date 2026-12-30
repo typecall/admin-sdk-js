@@ -6,11 +6,9 @@ export type UploadEntityType = EntityType | (string & {});
 
 export class FilesClient extends BaseResourceClient {
   getDownloadLink(path: string): Promise<FileDownloadLink> {
+    const params = new URLSearchParams({ path });
     return this.transport.requestData<FileDownloadLink>(
-      "/files/link/download",
-      {
-        headers: { "X-File-Path": path },
-      },
+      `/files/link/download?${params.toString()}`,
     );
   }
 
