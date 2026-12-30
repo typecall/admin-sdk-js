@@ -9,6 +9,10 @@ import { BaseResourceClient } from "./base.js";
 export class WorkspaceClient extends BaseResourceClient {
   private cachedProfile: WorkspaceBillingProfile | null = null;
 
+  override get loaded(): boolean {
+    return this.cachedProfile !== null;
+  }
+
   async get(force = false): Promise<WorkspaceBillingProfile> {
     if (this.cachedProfile && !force) {
       return this.cachedProfile;

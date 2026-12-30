@@ -47,3 +47,13 @@ export interface AccountFileDownloadLink {
 
 export type SecurityPortalSection =
   "passkeys" | "password" | "two-factor" | "email" | "delete";
+
+export interface AblyTokenRequest {
+  keyName: string;
+  ttl: number;
+  timestamp: number;
+  capability: string;
+  clientId: string;
+  nonce: string;
+  mac: string;
+}

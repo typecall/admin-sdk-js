@@ -1,6 +1,7 @@
 import type { Account } from "../../domains/account/account.js";
 import { RestError, NotFoundError } from "../rest/errors.js";
 import type {
+  AblyTokenRequest,
   AccountFileDownloadLink,
   AccountFileUploadLink,
   AccountSecuritySummary,
@@ -126,6 +127,16 @@ export class AccountClient {
   async getSecuritySummary(): Promise<AccountSecuritySummary> {
     return this.requestData<AccountSecuritySummary>("/api/account/security", {
       method: "GET",
+    });
+  }
+
+  /**
+   * POST /api/ably/token
+   * Issues a signed Ably TokenRequest scoped to all active workspaces for the authenticated account.
+   */
+  async getAblyToken(): Promise<AblyTokenRequest> {
+    return this.requestData<AblyTokenRequest>("/api/ably/token", {
+      method: "POST",
     });
   }
 

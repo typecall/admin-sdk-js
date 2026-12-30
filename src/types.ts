@@ -46,6 +46,25 @@ export interface AdminSdkOptions {
    * Additional default headers to send with every request.
    */
   headers?: Record<string, string>;
+
+  /**
+   * Enable automatic Ably realtime subscriptions for workspace cache invalidation.
+   * Defaults to `true` in browser environments using user session auth, and `false`
+   * for API key or non-browser environments.
+   */
+  realtime?: boolean;
+
+  /**
+   * Trailing debounce window in milliseconds for coalescing burst realtime
+   * reload events per resource store.
+   * @default 250
+   */
+  realtimeDebounceMs?: number;
+
+  /**
+   * Optional custom Ably Realtime client factory (primarily for testing).
+   */
+  realtimeFactory?: import("./realtime.js").RealtimeClientFactory;
 }
 
 export interface RequestOptions extends Omit<RequestInit, "headers"> {
@@ -137,12 +156,23 @@ export type {
   UserLookupResponse,
 } from "./fabric/services/rest/dto/user.js";
 export type {
+  AblyTokenRequest,
   AccountFileDownloadLink,
   AccountFileUploadLink,
   AccountManagedBy,
   AccountSecuritySummary,
   SecurityPortalSection,
 } from "./fabric/services/account/account.js";
+export type {
+  ConsoleUpdateEventName,
+  RealtimeChannelLike,
+  RealtimeClientFactory,
+  RealtimeClientLike,
+  RealtimeConnectionState,
+  RealtimeMessageLike,
+  WorkspaceUpdateListener,
+  WorkspaceUpdatePayload,
+} from "./realtime.js";
 export type {
   ConsoleNotificationPreferences,
   DateFormat,

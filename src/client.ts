@@ -9,6 +9,7 @@ import {
 import { AccountClient } from "./fabric/services/account/client";
 import { WorkspaceRestClient } from "./fabric/services/rest/client";
 import type { Account } from "./fabric/domains/account/account";
+import { RealtimeClient } from "./realtime";
 
 const ENVIRONMENTS = {
   production: {
@@ -35,6 +36,8 @@ export class TypecallAdmin {
   private readonly defaultHeaders: Record<string, string>;
   private accountClient: AccountClient;
   private restClient: WorkspaceRestClient;
+  private realtimeClient: RealtimeClient;
+  private readonly realtimeEnabled: boolean;
 
   constructor(options: AdminSdkOptions = {}) {
     if (options.apiKey !== undefined && !options.apiKey.trim()) {
@@ -82,6 +85,42 @@ export class TypecallAdmin {
       },
       fetch: this.fetchFn,
     });
+    const isBrowser =
+      typeof globalThis !== "undefined" &&
+      typeof (globalThis as { window?: unknown }).window !== "undefined";
+    this.realtimeEnabled = options.realtime ?? (isBrowser && !this.apiKey);
+
+    this.realtimeClient = new RealtimeClient({
+      restClient: this.restClient,
+      getAblyToken: async () => {
+        const token = await this.accountClient.getAblyToken();
+        const refreshedAccessToken = this.accountClient.getToken();
+        if (refreshedAccessToken) {
+          this.accessToken = refreshedAccessToken;
+        }
+        return token;
+      },
+      debounceMs: options.realtimeDebounceMs,
+      realtimeFactory: options.realtimeFactory,
+    });
+  }
+
+  private syncRealtimeSubscription(): void {
+    if (!this.realtimeEnabled || this.apiKey) {
+      return;
+    }
+    if (this.activeWorkspaceId && this.getAccessToken()) {
+      this.realtimeClient.subscribeWorkspace(this.activeWorkspaceId);
+    } else {
+      this.realtimeClient.unsubscribeWorkspace();
+    }
+  }
+
+  /**
+   * Returns the realtime client managing Ably workspace subscriptions.
+   */
+  get realtime(): RealtimeClient {
+    return this.realtimeClient;
   }
 
   /**
@@ -92,6 +131,7 @@ export class TypecallAdmin {
       this.activeWorkspaceId = workspaceId;
       this.restClient.clearCaches();
     }
+    this.syncRealtimeSubscription();
   }
 
   /**
@@ -222,12 +262,17 @@ export class TypecallAdmin {
    * Updates the active access token and re-syncs the internal Account client.
    */
   setAccessToken(token: string): void {
-    this.accessToken = token;
+    this.accessToken = token || undefined;
     this.accountClient = new AccountClient({
       baseUrl: this.accountUrl,
       accessToken: token,
       fetch: this.fetchFn,
     });
+    if (!token) {
+      this.realtimeClient.disconnect();
+    } else {
+      this.syncRealtimeSubscription();
+    }
   }
 
   /**
@@ -253,8 +298,25 @@ export class TypecallAdmin {
         this.accessToken = newToken;
         account = await this.accountClient.getAccount();
       }
+      const previousWorkspaceIds = new Set(
+        (this.accountData?.workspaces ?? [])
+          .filter((w) => w.is_active)
+          .map((w) => w.id),
+      );
+      const nextWorkspaceIds = (account.workspaces ?? [])
+        .filter((w) => w.is_active)
+        .map((w) => w.id);
+      const workspacesChanged =
+        this.accountData !== undefined &&
+        (previousWorkspaceIds.size !== nextWorkspaceIds.length ||
+          nextWorkspaceIds.some((id) => !previousWorkspaceIds.has(id)));
+
       this.accountData = account;
       this.accessToken = this.accountClient.getToken();
+      this.syncRealtimeSubscription();
+      if (workspacesChanged && this.realtimeClient.getAblyClient()) {
+        void this.realtimeClient.reauthorize().catch(() => {});
+      }
       return account;
     } catch (err: unknown) {
       throw new AuthenticationError(
@@ -271,6 +333,7 @@ export class TypecallAdmin {
     try {
       await this.accountClient.revokeToken();
     } finally {
+      this.realtimeClient.disconnect();
       this.accessToken = undefined;
       this.accountData = undefined;
     }

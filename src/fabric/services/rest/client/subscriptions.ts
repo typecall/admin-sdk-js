@@ -18,6 +18,10 @@ export class SubscriptionsClient extends BaseResourceClient {
   private cachedSubscription: Subscription | null = null;
   private cachedSeats: SubscriptionSeatSummary | null = null;
 
+  override get loaded(): boolean {
+    return this.cachedSubscription !== null || this.cachedSeats !== null;
+  }
+
   async get(force = false): Promise<Subscription> {
     if (this.cachedSubscription && !force) {
       return this.cachedSubscription;
