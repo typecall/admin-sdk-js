@@ -1,4 +1,7 @@
-import Ably from "ably";
+import {
+  createClient as createAblyClient,
+  type ClientOptions as AblyClientOptions,
+} from "@ably/pubsub-device";
 import { atom, type ReadableAtom, type WritableAtom } from "nanostores";
 import type { AblyTokenRequest } from "./fabric/services/account/account.js";
 import type { WorkspaceRestClient } from "./fabric/services/rest/client.js";
@@ -73,7 +76,9 @@ export interface RealtimeConnectionStateChangeLike {
 export interface RealtimeConnectionLike {
   state: string;
   on(listener: (stateChange: RealtimeConnectionStateChangeLike) => void): void;
-  off?(listener?: (stateChange: RealtimeConnectionStateChangeLike) => void): void;
+  off?(
+    listener?: (stateChange: RealtimeConnectionStateChangeLike) => void,
+  ): void;
 }
 
 export interface RealtimeClientLike {
@@ -89,7 +94,7 @@ export interface RealtimeClientLike {
 }
 
 export type RealtimeClientFactory = (
-  options: Ably.ClientOptions,
+  options: AblyClientOptions,
 ) => RealtimeClientLike;
 
 export interface RealtimeClientConfig {
@@ -146,7 +151,7 @@ export class RealtimeClient {
     this.debounceMs = config.debounceMs ?? DEFAULT_DEBOUNCE_MS;
     this.realtimeFactory =
       config.realtimeFactory ??
-      ((options) => new Ably.Realtime(options) as unknown as RealtimeClientLike);
+      ((options) => createAblyClient(options) as unknown as RealtimeClientLike);
 
     const rest = this.restClient;
     this.reloadHandlers = {
@@ -321,9 +326,7 @@ export class RealtimeClient {
 
     client.connection.on((stateChange) => {
       if (this.ablyClient !== client) return;
-      this._connectionState.set(
-        stateChange.current as RealtimeConnectionState,
-      );
+      this._connectionState.set(stateChange.current as RealtimeConnectionState);
     });
 
     return client;

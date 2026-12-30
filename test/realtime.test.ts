@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import type Ably from "ably";
+import type {
+  ClientOptions as AblyClientOptions,
+  TokenParams,
+} from "@ably/pubsub-device";
 import { TypecallAdmin } from "../src/client";
 import {
   CONSOLE_UPDATE_EVENTS,
@@ -19,7 +22,7 @@ interface MockChannel extends RealtimeChannelLike {
 }
 
 interface MockAblyInstance extends RealtimeClientLike {
-  options: Ably.ClientOptions;
+  options: AblyClientOptions;
   channelsMap: Map<string, MockChannel>;
   releasedChannels: string[];
   closed: boolean;
@@ -176,7 +179,7 @@ describe("RealtimeClient & TypecallAdmin realtime integration", () => {
       error: unknown;
       token: unknown;
     }>((resolve) => {
-      ably.options.authCallback!({} as Ably.TokenParams, (error, token) => {
+      ably.options.authCallback!({} as TokenParams, (error, token) => {
         resolve({ error, token });
       });
     });
