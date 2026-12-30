@@ -153,6 +153,7 @@ export type {
 export type { WorkspaceJoinResult } from "./fabric/services/rest/dto/workspace.js";
 export type {
   AutomationLog,
+  AutomationLogAction,
   AutomationLogHttpPayload,
   AutomationLogPayload,
   AutomationLogPayloadType,

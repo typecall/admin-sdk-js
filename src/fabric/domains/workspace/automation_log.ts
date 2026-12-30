@@ -12,12 +12,20 @@ export interface AutomationLogHttpPayload {
 
 export type AutomationLogPayload = { payload_type: "Http"; payload: AutomationLogHttpPayload };
 
-export type AutomationLog = {
-  id: string;
-  workspace_id: string;
-  automation_id: string;
+export type AutomationLogAction = {
   status: AutomationLogStatus;
   duration_ms?: number | null;
   error?: string | null;
-  created_at: string;
 } & AutomationLogPayload;
+
+export interface AutomationLog {
+  id: string;
+  workspace_id: string;
+  automation_id: string;
+  is_test: boolean;
+  status: AutomationLogStatus;
+  duration_ms?: number | null;
+  actions: AutomationLogAction[];
+  error?: string | null;
+  created_at: string;
+}

@@ -141,6 +141,7 @@ export type UpdateAutomationRequest = z.infer<
 
 export interface ListAutomationLogsRequest {
   status?: AutomationLogStatus;
+  is_test?: boolean;
   from?: string;
   to?: string;
   page?: number;

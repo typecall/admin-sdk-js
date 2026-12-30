@@ -91,6 +91,9 @@ export class AutomationsClient extends BaseResourceClient<Automation> {
   ): Promise<PaginatedAutomationLogsResponse> {
     const query = new URLSearchParams();
     if (params.status) query.append("status", params.status);
+    if (params.is_test !== undefined) {
+      query.append("is_test", params.is_test ? "true" : "false");
+    }
     if (params.from) query.append("from", params.from);
     if (params.to) query.append("to", params.to);
     if (params.page !== undefined) query.append("page", String(params.page));
