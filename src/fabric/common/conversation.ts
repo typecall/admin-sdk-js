@@ -2,8 +2,6 @@
 
 import type { Handle } from "./handle.js";
 
-export type ConversationUserRole = "Admin" | "Member" | "Guest";
-
 export interface ConversationTypingStarted {
   conversation_id: string;
   thread_handle?: Handle | null;

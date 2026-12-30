@@ -2702,7 +2702,7 @@ describe("TypecallAdmin", () => {
         workspace_id: "ws_1",
         channel_id: "ch-1",
         user_id: "usr-1",
-        role: "Admin",
+        role: "Manager",
         created_at: "2026-12-26T10:00:00.000Z",
         updated_at: "2026-12-26T10:00:00.000Z",
         deleted_at: null,
@@ -2814,11 +2814,11 @@ describe("TypecallAdmin", () => {
     expect(client.channelUsers.forChannel("ch-2")).toHaveLength(2);
 
     const updatePayload = UpdateChannelUserRequestSchema.parse({
-      role: "Admin",
+      role: "Manager",
     });
     const updated = await client.channelUsers.update("cu-4", updatePayload);
-    expect(updated.role).toBe("Admin");
-    expect(client.channelUsers.find("cu-4")?.role).toBe("Admin");
+    expect(updated.role).toBe("Manager");
+    expect(client.channelUsers.find("cu-4")?.role).toBe("Manager");
 
     await client.channelUsers.delete("cu-4");
     expect(client.channelUsers.find("cu-4")).toBeUndefined();

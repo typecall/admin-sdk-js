@@ -1,11 +1,11 @@
 import { z } from "zod";
 
-export const ConversationUserRoleSchema = z.enum(["Admin", "Member", "Guest"]);
+export const ChannelUserRoleSchema = z.enum(["Manager", "Member", "Guest"]);
 
 export const CreateChannelUserRequestSchema = z.object({
   channel_id: z.string().min(1),
   user_id: z.string().min(1),
-  role: ConversationUserRoleSchema.optional(),
+  role: ChannelUserRoleSchema.optional(),
 });
 
 export type CreateChannelUserRequest = z.infer<
@@ -13,7 +13,7 @@ export type CreateChannelUserRequest = z.infer<
 >;
 
 export const UpdateChannelUserRequestSchema = z.object({
-  role: ConversationUserRoleSchema.optional(),
+  role: ChannelUserRoleSchema.optional(),
 });
 
 export type UpdateChannelUserRequest = z.infer<
