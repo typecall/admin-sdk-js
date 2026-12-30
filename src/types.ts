@@ -151,3 +151,14 @@ export type {
   UserPreferences,
 } from "./fabric/common/user.js";
 export type { WorkspaceJoinResult } from "./fabric/services/rest/dto/workspace.js";
+export type {
+  AutomationLog,
+  AutomationLogHttpPayload,
+  AutomationLogPayload,
+  AutomationLogPayloadType,
+  AutomationLogStatus,
+} from "./fabric/domains/workspace/automation_log.js";
+export type {
+  ListAutomationLogsRequest,
+  PaginatedAutomationLogsResponse,
+} from "./fabric/services/rest/dto/automation.js";

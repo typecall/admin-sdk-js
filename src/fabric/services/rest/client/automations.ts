@@ -1,6 +1,8 @@
 import type { Automation } from "../../../domains/workspace/automation.js";
 import type {
   CreateAutomationRequest,
+  ListAutomationLogsRequest,
+  PaginatedAutomationLogsResponse,
   TestAutomationRequest,
   TestAutomationResponse,
   UpdateAutomationRequest,
@@ -80,6 +82,27 @@ export class AutomationsClient extends BaseResourceClient<Automation> {
         method: "POST",
         body: JSON.stringify(data ?? {}),
       },
+    );
+  }
+
+  async listLogs(
+    id: string,
+    params: ListAutomationLogsRequest = {},
+  ): Promise<PaginatedAutomationLogsResponse> {
+    const query = new URLSearchParams();
+    if (params.status) query.append("status", params.status);
+    if (params.from) query.append("from", params.from);
+    if (params.to) query.append("to", params.to);
+    if (params.page !== undefined) query.append("page", String(params.page));
+    if (params.per_page !== undefined) {
+      query.append("per_page", String(params.per_page));
+    }
+
+    const qs = query.toString();
+    const queryString = qs ? `?${qs}` : "";
+
+    return this.transport.request<PaginatedAutomationLogsResponse>(
+      `/automations/${id}/logs${queryString}`,
     );
   }
 

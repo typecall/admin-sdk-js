@@ -1,4 +1,8 @@
 import { z } from "zod";
+import type {
+  AutomationLog,
+  AutomationLogStatus,
+} from "../../../domains/workspace/automation_log.js";
 
 export const AutomationTriggerEventSchema = z.enum([
   "ChannelUpserted",
@@ -127,12 +131,31 @@ export type CreateAutomationRequest = z.infer<
   typeof CreateAutomationRequestSchema
 >;
 
-export const UpdateAutomationRequestSchema =
-  CreateAutomationRequestSchema.partial();
+export const UpdateAutomationRequestSchema = CreateAutomationRequestSchema.omit(
+  { trigger_event: true },
+).partial();
 
 export type UpdateAutomationRequest = z.infer<
   typeof UpdateAutomationRequestSchema
 >;
+
+export interface ListAutomationLogsRequest {
+  status?: AutomationLogStatus;
+  from?: string;
+  to?: string;
+  page?: number;
+  per_page?: number;
+}
+
+export interface PaginatedAutomationLogsResponse {
+  data: AutomationLog[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+  };
+}
 
 export interface TestAutomationRequest {
   sample_payload?: Record<string, unknown>;
