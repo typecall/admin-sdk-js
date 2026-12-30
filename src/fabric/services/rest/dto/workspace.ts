@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { User } from "../../../domains/workspace/user.js";
+import type { Workspace } from "../../../domains/workspace/workspace.js";
 
 export interface WorkspaceBillingAddress {
   line_1?: string | null;
@@ -93,3 +95,7 @@ export const CreateWorkspaceRequestSchema = z.object({
 export type CreateWorkspaceRequest = z.infer<
   typeof CreateWorkspaceRequestSchema
 >;
+
+export type WorkspaceJoinResult =
+  | { joined: true; workspace: Workspace; user: User }
+  | { joined: false; reason: "no_available_seats" };

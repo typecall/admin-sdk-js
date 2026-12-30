@@ -57,10 +57,7 @@ export interface WallboardMemberLeaderboardWidget {
 
 export type WallboardWidget =
   | { widget_type: "CallMetric"; widget: WallboardCallMetricWidget }
-  | {
-      widget_type: "MemberLeaderboard";
-      widget: WallboardMemberLeaderboardWidget;
-    };
+  | { widget_type: "MemberLeaderboard"; widget: WallboardMemberLeaderboardWidget };
 
 export interface WallboardPage {
   id: string;

@@ -50,14 +50,11 @@ export type UserRedirectActionPayload =
   EndCallSettings | SendToVoicemailSettings | ForwardCallSettings;
 
 export const CreateUserRequestSchema = z.object({
-  first_name: z.string().min(1, "First name is required"),
-  last_name: z.string().min(1, "Last name is required"),
   email: z.email("Invalid email address"),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters")
-    .optional(),
   role: UserRoleSchema,
+  has_paid_seat: z.boolean().optional(),
+  first_name: z.string().max(255).nullable().optional(),
+  last_name: z.string().max(255).nullable().optional(),
   display_name: z.string().nullable().optional(),
   job_title: z.string().max(255).nullable().optional(),
   is_active: z.boolean().optional(),
@@ -71,9 +68,43 @@ export const CreateUserRequestSchema = z.object({
     .union([UserRedirectActionPayloadSchema, z.custom<UserRedirectAction>()])
     .optional(),
   default_channel_number_id: z.string().nullable().optional(),
+  quote_token: z.string().nullable().optional(),
 });
 
 export type CreateUserRequest = z.infer<typeof CreateUserRequestSchema>;
 
 export const UpdateUserRequestSchema = CreateUserRequestSchema.partial();
 export type UpdateUserRequest = z.infer<typeof UpdateUserRequestSchema>;
+
+export type UserLookupMatchType =
+  | "already_active"
+  | "already_invited"
+  | "previously_removed"
+  | "existing_account"
+  | "new_user";
+
+export interface UserLookupAccountSummary {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+}
+
+export interface UserLookupResponse {
+  match_type: UserLookupMatchType;
+  is_managed_domain: boolean;
+  blocked_by_domain_policy: boolean;
+  member_id: string | null;
+  invitation_id: string | null;
+  account: UserLookupAccountSummary | null;
+  suggested_extension: string;
+}
+
+export const RestoreUserAccessRequestSchema = z.object({
+  extension: z.string().min(1, "Extension is required").max(32),
+  quote_token: z.string().nullable().optional(),
+});
+
+export type RestoreUserAccessRequest = z.infer<
+  typeof RestoreUserAccessRequestSchema
+>;

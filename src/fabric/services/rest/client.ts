@@ -28,6 +28,7 @@ import { PhoneNumbersClient } from "./client/phone_numbers.js";
 import { BusinessHoursClient } from "./client/business_hours.js";
 import { TagsClient } from "./client/tags.js";
 import { DomainsClient } from "./client/domains.js";
+import { InvitationsClient } from "./client/invitations.js";
 import { WorkspaceClient } from "./client/workspace.js";
 import { FilesClient } from "./client/files.js";
 import { PromptsClient } from "./client/prompts.js";
@@ -77,6 +78,7 @@ export class WorkspaceRestClient implements RestTransport {
   readonly businessHours: BusinessHoursClient;
   readonly tags: TagsClient;
   readonly domains: DomainsClient;
+  readonly invitations: InvitationsClient;
   readonly workspace: WorkspaceClient;
   readonly files: FilesClient;
   readonly prompts: PromptsClient;
@@ -115,6 +117,7 @@ export class WorkspaceRestClient implements RestTransport {
     this.businessHours = new BusinessHoursClient(this);
     this.tags = new TagsClient(this);
     this.domains = new DomainsClient(this);
+    this.invitations = new InvitationsClient(this);
     this.workspace = new WorkspaceClient(this);
     this.files = new FilesClient(this);
     this.prompts = new PromptsClient(this);
@@ -148,6 +151,7 @@ export class WorkspaceRestClient implements RestTransport {
     this.businessHours.clearCache();
     this.tags.clearCache();
     this.domains.clearCache();
+    this.invitations.clearCache();
     this.workspace.clearCache();
     this.files.clearCache();
     this.prompts.clearCache();

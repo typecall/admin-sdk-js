@@ -19,6 +19,7 @@ export interface Account {
   created_at: string;
   updated_at: string;
   deleted_at?: string | null;
+  suspended_at?: string | null;
 }
 
 export interface AccountWorkspace {

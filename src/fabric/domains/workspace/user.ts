@@ -40,16 +40,18 @@ export type User = {
   avatar_hash?: string | null;
   role: UserRole;
   is_active: boolean;
+  has_paid_seat: boolean;
   availability: UserAvailability;
   reset_availability_at?: string | null;
   extension?: string | null;
   ring_duration_ms: number;
   default_channel_number_id?: string | null;
-  private_channel_id: string;
+  private_channel_id?: string | null;
   joined_at: string;
   created_at: string;
   updated_at: string;
   deleted_at?: string | null;
+  suspended_at?: string | null;
 } & UserRedirectAction;
 
 export type UserEvent =

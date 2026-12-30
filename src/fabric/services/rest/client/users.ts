@@ -1,5 +1,10 @@
 import type { User } from "../../../domains/workspace/user.js";
-import type { CreateUserRequest, UpdateUserRequest } from "../dto/user.js";
+import type {
+  CreateUserRequest,
+  RestoreUserAccessRequest,
+  UpdateUserRequest,
+  UserLookupResponse,
+} from "../dto/user.js";
 import { BaseResourceClient } from "./base.js";
 
 export class UsersClient extends BaseResourceClient<User> {
@@ -31,6 +36,13 @@ export class UsersClient extends BaseResourceClient<User> {
     return user;
   }
 
+  async lookup(email: string): Promise<UserLookupResponse> {
+    const query = new URLSearchParams({ email }).toString();
+    return this.transport.requestData<UserLookupResponse>(
+      `/users/lookup?${query}`,
+    );
+  }
+
   async create(data: CreateUserRequest): Promise<User> {
     const user = await this.transport.requestData<User>("/users", {
       method: "POST",
@@ -53,6 +65,78 @@ export class UsersClient extends BaseResourceClient<User> {
 
   async delete(id: string): Promise<void> {
     await this.transport.request<void>(`/users/${id}`, { method: "DELETE" });
+    this.removeItem(id);
+    this.bump();
+  }
+
+  async removeAccess(id: string): Promise<User> {
+    const user = await this.transport.requestData<User>(
+      `/users/${id}/remove-access`,
+      { method: "POST" },
+    );
+    this.setItem(user);
+    this.bump();
+    return user;
+  }
+
+  async restoreAccess(
+    id: string,
+    data: RestoreUserAccessRequest,
+  ): Promise<User> {
+    const user = await this.transport.requestData<User>(
+      `/users/${id}/restore-access`,
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+      },
+    );
+    this.setItem(user);
+    this.bump();
+    return user;
+  }
+
+  async sendPasswordReset(id: string): Promise<void> {
+    await this.transport.request<void>(`/users/${id}/password-reset`, {
+      method: "POST",
+    });
+  }
+
+  async revokeSessions(id: string): Promise<void> {
+    await this.transport.request<void>(`/users/${id}/revoke-sessions`, {
+      method: "POST",
+    });
+  }
+
+  async resetMfa(id: string): Promise<void> {
+    await this.transport.request<void>(`/users/${id}/reset-mfa`, {
+      method: "POST",
+    });
+  }
+
+  async suspend(id: string): Promise<User> {
+    const user = await this.transport.requestData<User>(
+      `/users/${id}/suspend`,
+      { method: "POST" },
+    );
+    this.setItem(user);
+    this.bump();
+    return user;
+  }
+
+  async unsuspend(id: string): Promise<User> {
+    const user = await this.transport.requestData<User>(
+      `/users/${id}/unsuspend`,
+      { method: "POST" },
+    );
+    this.setItem(user);
+    this.bump();
+    return user;
+  }
+
+  async deleteManagedAccount(id: string): Promise<void> {
+    await this.transport.request<void>(`/users/${id}/account`, {
+      method: "DELETE",
+    });
     this.removeItem(id);
     this.bump();
   }

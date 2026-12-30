@@ -6,10 +6,13 @@ export interface Domain {
   id: string;
   workspace_id: string;
   domain: string;
+  verification_token: string;
   verified_at?: string | null;
+  allow_external_workspaces: boolean;
+  allow_workspace_creation: boolean;
+  auto_join_verified_domain: boolean;
   created_at: string;
   updated_at: string;
-  deleted_at?: string | null;
 }
 
 export type DomainEvent =

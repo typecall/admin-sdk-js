@@ -2,6 +2,7 @@ import type {
   WorkspaceBillingProfile,
   UpdateWorkspaceRequest,
   CreateWorkspaceRequest,
+  WorkspaceJoinResult,
 } from "../dto/workspace.js";
 import { BaseResourceClient } from "./base.js";
 
@@ -65,6 +66,12 @@ export class WorkspaceClient extends BaseResourceClient {
       method: "POST",
     });
     this.clearCache();
+  }
+
+  async join(): Promise<WorkspaceJoinResult> {
+    return this.transport.requestData<WorkspaceJoinResult>("/workspace/join", {
+      method: "POST",
+    });
   }
 
   override clearCache(): void {

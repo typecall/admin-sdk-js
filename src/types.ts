@@ -112,3 +112,24 @@ export type {
   WallboardSnapshotPeriod,
   WallboardWidgetSnapshot,
 } from "./fabric/services/rest/dto/wallboard.js";
+
+export type { Domain } from "./fabric/domains/account/domain.js";
+export type { Invitation } from "./fabric/domains/account/invitation.js";
+export {
+  expectedDomainTxtRecord,
+  type CreateDomainRequest,
+  type UpdateDomainRequest,
+} from "./fabric/services/rest/dto/domain.js";
+export type {
+  AcceptInvitationResponse,
+  CreateInvitationRequest,
+} from "./fabric/services/rest/dto/invitation.js";
+export type {
+  CreateUserRequest,
+  RestoreUserAccessRequest,
+  UpdateUserRequest,
+  UserLookupAccountSummary,
+  UserLookupMatchType,
+  UserLookupResponse,
+} from "./fabric/services/rest/dto/user.js";
+export type { WorkspaceJoinResult } from "./fabric/services/rest/dto/workspace.js";

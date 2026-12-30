@@ -134,6 +134,9 @@ export class TypecallAdmin {
   get domains() {
     return this.restClient.domains;
   }
+  get invitations() {
+    return this.restClient.invitations;
+  }
   get workspace() {
     return this.restClient.workspace;
   }
