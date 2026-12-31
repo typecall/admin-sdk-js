@@ -6,6 +6,7 @@ import type {
 import { TypecallAdmin } from "../src/client";
 import {
   CONSOLE_UPDATE_EVENTS,
+  accountUpdatesChannelName,
   workspaceUpdatesChannelName,
   type RealtimeChannelLike,
   type RealtimeClientFactory,
@@ -458,6 +459,165 @@ describe("RealtimeClient & TypecallAdmin realtime integration", () => {
 
     await admin.getAccount();
     expect(instances[0]!.authorizeCount).toBe(1);
+  });
+
+  it("streams agent test events on account channel with strict workspace_id filtering", async () => {
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/api/account")) {
+          return jsonResponse({
+            data: {
+              id: "acct-99",
+              first_name: "Ada",
+              last_name: "Lovelace",
+              email: "ada@example.com",
+              workspaces: [
+                { id: "ws-1", name: "WS 1", is_active: true },
+                { id: "ws-2", name: "WS 2", is_active: true },
+              ],
+            },
+          });
+        }
+        if (url.endsWith("/agents/agent-1/ask")) {
+          expect(init?.method).toBe("POST");
+          expect(JSON.parse(String(init?.body))).toEqual({
+            question: "What are your hours?",
+            conversation_id: "conv-1",
+            channel_id: "chan-1",
+          });
+          return jsonResponse(
+            { data: { conversation_id: "conv-1", message_id: "msg-1" } },
+            202,
+          );
+        }
+        if (url.endsWith("/api/tokens")) {
+          return jsonResponse({});
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      },
+    );
+
+    const { factory, instances } = createMockAblyFactory();
+    const admin = new TypecallAdmin({
+      environment: "development",
+      accessToken: "jwt-123",
+      fetch: fetchMock as unknown as typeof fetch,
+      realtime: true,
+      realtimeFactory: factory,
+    });
+
+    await admin.getAccount();
+    admin.setWorkspaceId("ws-1");
+
+    const ably = instances[0]!;
+    const accountChannel = ably.channelsMap.get(
+      accountUpdatesChannelName("acct-99"),
+    );
+    expect(accountChannel).toBeDefined();
+    expect(admin.realtime.activeAccountId).toBe("acct-99");
+
+    const statuses: string[] = [];
+    const deltas: string[] = [];
+    let completedContent: string | null = null;
+    let completedSources: Array<{ id: string; title: string }> = [];
+
+    const sub = admin.realtime.subscribeAgentTest({
+      workspaceId: "ws-1",
+      conversationId: "conv-1",
+      handlers: {
+        onStatus: (e) => statuses.push(e.step ?? e.status),
+        onDelta: (e) => deltas.push(e.delta),
+        onCompleted: (e) => {
+          completedContent = e.content;
+          completedSources = e.sources;
+        },
+      },
+    });
+
+    const res = await admin.agents.ask("agent-1", {
+      question: "What are your hours?",
+      conversation_id: "conv-1",
+      channel_id: "chan-1",
+    });
+    expect(res).toEqual({ conversation_id: "conv-1", message_id: "msg-1" });
+    sub.setMessageId(res.message_id);
+
+    // Cross-workspace event on same account channel MUST be ignored
+    accountChannel!.emit({
+      name: "AgentTestDelta",
+      data: {
+        workspace_id: "ws-2",
+        conversation_id: "conv-1",
+        message_id: "msg-1",
+        agent_id: "agent-1",
+        delta: "WRONG WORKSPACE",
+        position: 0,
+      },
+    });
+
+    // Valid stream sequence for ws-1
+    accountChannel!.emit({
+      name: "AgentTestStatus",
+      data: {
+        workspace_id: "ws-1",
+        conversation_id: "conv-1",
+        message_id: "msg-1",
+        agent_id: "agent-1",
+        status: "started",
+        step: "Reviewed channel instructions",
+        position: 0,
+      },
+    });
+    accountChannel!.emit({
+      name: "AgentTestDelta",
+      data: {
+        workspace_id: "ws-1",
+        conversation_id: "conv-1",
+        message_id: "msg-1",
+        agent_id: "agent-1",
+        delta: "We are open ",
+        position: 1,
+      },
+    });
+    accountChannel!.emit({
+      name: "AgentTestDelta",
+      data: {
+        workspace_id: "ws-1",
+        conversation_id: "conv-1",
+        message_id: "msg-1",
+        agent_id: "agent-1",
+        delta: "9am-5pm.",
+        position: 2,
+      },
+    });
+    accountChannel!.emit({
+      name: "AgentTestCompleted",
+      data: {
+        workspace_id: "ws-1",
+        conversation_id: "conv-1",
+        message_id: "msg-1",
+        agent_id: "agent-1",
+        content: "We are open 9am-5pm.",
+        steps: ["Reviewed channel instructions", "Checked Store hours"],
+        response_style: "Direct",
+        sources: [{ id: "ks-1", title: "Store hours" }],
+        position: 3,
+      },
+    });
+
+    expect(statuses).toEqual(["Reviewed channel instructions"]);
+    expect(deltas).toEqual(["We are open ", "9am-5pm."]);
+    expect(completedContent).toBe("We are open 9am-5pm.");
+    expect(completedSources).toEqual([{ id: "ks-1", title: "Store hours" }]);
+
+    // Account channel remains attached on workspace switch, detaches on logout
+    admin.setWorkspaceId("ws-2");
+    expect(accountChannel!.detached).toBe(false);
+
+    await admin.logout();
+    expect(accountChannel!.detached).toBe(true);
+    expect(admin.realtime.activeAccountId).toBeNull();
   });
 
   it("does not auto-connect in API key mode and tracks all 28 update events", () => {

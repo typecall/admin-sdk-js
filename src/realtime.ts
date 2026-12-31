@@ -4,6 +4,10 @@ import {
 } from "@ably/pubsub-device";
 import { atom, type ReadableAtom, type WritableAtom } from "nanostores";
 import type { AblyTokenRequest } from "./fabric/services/account/account.js";
+import type {
+  AgentTestSource,
+  AgentTestStatus,
+} from "./fabric/services/rest/dto/agent.js";
 import type { WorkspaceRestClient } from "./fabric/services/rest/client.js";
 
 export const CONSOLE_UPDATE_EVENTS = [
@@ -57,6 +61,67 @@ export interface WorkspaceUpdatePayload {
 }
 
 export type WorkspaceUpdateListener = (payload: WorkspaceUpdatePayload) => void;
+
+export interface AgentTestStatusEvent {
+  workspace_id: string;
+  conversation_id: string;
+  message_id: string;
+  agent_id: string;
+  status: AgentTestStatus;
+  step?: string;
+  error?: string;
+  position: number;
+}
+
+export interface AgentTestDeltaEvent {
+  workspace_id: string;
+  conversation_id: string;
+  message_id: string;
+  agent_id: string;
+  delta: string;
+  position: number;
+}
+
+export interface AgentTestCompletedEvent {
+  workspace_id: string;
+  conversation_id: string;
+  message_id: string;
+  agent_id: string;
+  content: string;
+  steps: string[];
+  response_style: string;
+  sources: AgentTestSource[];
+  position: number;
+}
+
+export interface AgentTestStreamHandlers {
+  onStatus?: (event: AgentTestStatusEvent) => void;
+  onDelta?: (event: AgentTestDeltaEvent) => void;
+  onCompleted?: (event: AgentTestCompletedEvent) => void;
+  onError?: (error: string, event?: AgentTestStatusEvent) => void;
+}
+
+export interface AgentTestSubscriptionParams {
+  accountId?: string;
+  workspaceId: string;
+  conversationId: string;
+  messageId?: string;
+  handlers: AgentTestStreamHandlers;
+}
+
+export interface AgentTestStreamSubscription {
+  setMessageId(messageId: string): void;
+  unsubscribe(): void;
+}
+
+interface InternalAgentTestSubscription {
+  workspaceId: string;
+  conversationId: string;
+  messageId: string | null;
+  lastPosition: number;
+  handlers: AgentTestStreamHandlers;
+  active: boolean;
+}
 
 export interface RealtimeMessageLike {
   name?: string;
@@ -115,6 +180,10 @@ export function workspaceUpdatesChannelName(workspaceId: string): string {
   return `uc:console:workspace:${workspaceId}:updates`;
 }
 
+export function accountUpdatesChannelName(accountId: string): string {
+  return `uc:console:account:${accountId}:updates`;
+}
+
 export class RealtimeClient {
   private readonly restClient: WorkspaceRestClient;
   private readonly getAblyToken: () => Promise<AblyTokenRequest>;
@@ -131,6 +200,14 @@ export class RealtimeClient {
   private subscribedChannel: RealtimeChannelLike | null = null;
   private channelListener: ((message: RealtimeMessageLike) => void) | null =
     null;
+
+  private subscribedAccountId: string | null = null;
+  private subscribedAccountChannelName: string | null = null;
+  private subscribedAccountChannel: RealtimeChannelLike | null = null;
+  private accountChannelListener:
+    ((message: RealtimeMessageLike) => void) | null = null;
+  private readonly agentTestSubscriptions =
+    new Set<InternalAgentTestSubscription>();
 
   private readonly _connectionState: WritableAtom<RealtimeConnectionState> =
     atom("idle");
@@ -287,6 +364,10 @@ export class RealtimeClient {
 
   get activeWorkspaceId(): string | null {
     return this.subscribedWorkspaceId;
+  }
+
+  get activeAccountId(): string | null {
+    return this.subscribedAccountId;
   }
 
   /**
@@ -452,10 +533,138 @@ export class RealtimeClient {
   }
 
   /**
+   * Subscribes to `uc:console:account:{accountId}:updates` for private
+   * account-scoped realtime events (such as agent test sandbox streams).
+   * Remains attached across workspace switches; events are filtered by `workspace_id`.
+   */
+  subscribeAccount(accountId: string): void {
+    const normalizedId = accountId.trim();
+    if (!normalizedId) {
+      this.unsubscribeAccount();
+      return;
+    }
+
+    if (
+      this.subscribedAccountId === normalizedId &&
+      this.subscribedAccountChannel !== null &&
+      this.ablyClient !== null
+    ) {
+      return;
+    }
+
+    this.unsubscribeAccount();
+
+    const client = this.connect();
+    const channelName = accountUpdatesChannelName(normalizedId);
+    const channel = client.channels.get(channelName);
+
+    const listener = (message: RealtimeMessageLike) => {
+      if (this.subscribedAccountId !== normalizedId) {
+        return;
+      }
+      this.handleAccountMessage(message);
+    };
+
+    this.subscribedAccountId = normalizedId;
+    this.subscribedAccountChannelName = channelName;
+    this.subscribedAccountChannel = channel;
+    this.accountChannelListener = listener;
+
+    void channel.subscribe(listener);
+  }
+
+  /**
+   * Unsubscribes from the account updates channel without closing the Ably connection.
+   */
+  unsubscribeAccount(): void {
+    for (const sub of this.agentTestSubscriptions) {
+      sub.active = false;
+    }
+    this.agentTestSubscriptions.clear();
+
+    const channel = this.subscribedAccountChannel;
+    const channelName = this.subscribedAccountChannelName;
+    const listener = this.accountChannelListener;
+    const client = this.ablyClient;
+
+    this.subscribedAccountId = null;
+    this.subscribedAccountChannelName = null;
+    this.subscribedAccountChannel = null;
+    this.accountChannelListener = null;
+
+    if (channel) {
+      try {
+        if (listener) {
+          channel.unsubscribe(listener);
+        } else {
+          channel.unsubscribe();
+        }
+      } catch {
+        // Ignore unsubscribe failures on already-closed channels.
+      }
+
+      try {
+        const detachResult = channel.detach();
+        if (
+          detachResult &&
+          typeof (detachResult as Promise<unknown>).catch === "function"
+        ) {
+          (detachResult as Promise<unknown>).catch(() => {});
+        }
+      } catch {
+        // Ignore detach failures on already-closed channels.
+      }
+    }
+
+    if (client && channelName) {
+      try {
+        client.channels.release(channelName);
+      } catch {
+        // Ignore release errors.
+      }
+    }
+  }
+
+  /**
+   * Subscribes to streaming Agent Test Sandbox events for a specific workspace
+   * and conversation on the account updates channel.
+   */
+  subscribeAgentTest(
+    params: AgentTestSubscriptionParams,
+  ): AgentTestStreamSubscription {
+    const accountId = params.accountId ?? this.subscribedAccountId;
+    if (accountId) {
+      this.subscribeAccount(accountId);
+    }
+
+    const entry: InternalAgentTestSubscription = {
+      workspaceId: params.workspaceId,
+      conversationId: params.conversationId,
+      messageId: params.messageId ?? null,
+      lastPosition: -1,
+      handlers: params.handlers,
+      active: true,
+    };
+
+    this.agentTestSubscriptions.add(entry);
+
+    return {
+      setMessageId(messageId: string) {
+        entry.messageId = messageId;
+      },
+      unsubscribe: () => {
+        entry.active = false;
+        this.agentTestSubscriptions.delete(entry);
+      },
+    };
+  }
+
+  /**
    * Unsubscribes from all workspace channels and closes the Ably connection.
    */
   disconnect(): void {
     this.unsubscribeWorkspace();
+    this.unsubscribeAccount();
 
     const client = this.ablyClient;
     this.ablyClient = null;
@@ -479,6 +688,89 @@ export class RealtimeClient {
     return () => {
       this.updateListeners.delete(listener);
     };
+  }
+
+  private handleAccountMessage(message: RealtimeMessageLike): void {
+    const eventName = this.extractEventName(message);
+    if (
+      eventName !== "AgentTestStatus" &&
+      eventName !== "AgentTestDelta" &&
+      eventName !== "AgentTestCompleted"
+    ) {
+      return;
+    }
+
+    const raw =
+      typeof message.data === "string"
+        ? this.tryParseJson(message.data)
+        : message.data;
+    if (!raw || typeof raw !== "object") {
+      return;
+    }
+
+    const payload = raw as Record<string, unknown>;
+    const workspaceId =
+      typeof payload.workspace_id === "string" ? payload.workspace_id : "";
+    const conversationId =
+      typeof payload.conversation_id === "string"
+        ? payload.conversation_id
+        : "";
+    const messageId =
+      typeof payload.message_id === "string" ? payload.message_id : "";
+    const position =
+      typeof payload.position === "number"
+        ? payload.position
+        : Number.MAX_SAFE_INTEGER;
+
+    if (!workspaceId || !conversationId) {
+      return;
+    }
+
+    for (const sub of Array.from(this.agentTestSubscriptions)) {
+      if (!sub.active) continue;
+      if (sub.workspaceId !== workspaceId) continue;
+      if (sub.conversationId !== conversationId) continue;
+      if (sub.messageId !== null && messageId && sub.messageId !== messageId) {
+        continue;
+      }
+      if (position <= sub.lastPosition) {
+        continue;
+      }
+      sub.lastPosition = position;
+
+      try {
+        if (eventName === "AgentTestStatus") {
+          const statusEvent = payload as unknown as AgentTestStatusEvent;
+          sub.handlers.onStatus?.(statusEvent);
+          if (statusEvent.status === "failed") {
+            sub.active = false;
+            this.agentTestSubscriptions.delete(sub);
+            sub.handlers.onError?.(
+              statusEvent.error || "Agent test failed.",
+              statusEvent,
+            );
+          }
+        } else if (eventName === "AgentTestDelta") {
+          sub.handlers.onDelta?.(payload as unknown as AgentTestDeltaEvent);
+        } else if (eventName === "AgentTestCompleted") {
+          sub.active = false;
+          this.agentTestSubscriptions.delete(sub);
+          sub.handlers.onCompleted?.(
+            payload as unknown as AgentTestCompletedEvent,
+          );
+        }
+      } catch {
+        // Never allow a single subscriber error to break other listeners.
+      }
+    }
+  }
+
+  private tryParseJson(value: string): unknown {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return null;
+    }
   }
 
   private extractEventName(message: RealtimeMessageLike): string | null {

@@ -109,10 +109,14 @@ export class TypecallAdmin {
     if (!this.realtimeEnabled || this.apiKey) {
       return;
     }
-    if (this.activeWorkspaceId && this.getAccessToken()) {
+    const token = this.getAccessToken();
+    if (this.activeWorkspaceId && token) {
       this.realtimeClient.subscribeWorkspace(this.activeWorkspaceId);
     } else {
       this.realtimeClient.unsubscribeWorkspace();
+    }
+    if (this.accountData?.id && token) {
+      this.realtimeClient.subscribeAccount(this.accountData.id);
     }
   }
 

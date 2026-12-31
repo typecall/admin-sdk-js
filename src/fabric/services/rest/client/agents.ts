@@ -1,5 +1,7 @@
 import type { Agent } from "../../../domains/workspace/agent.js";
 import type {
+  AskAgentRequest,
+  AskAgentResponse,
   CreateAgentRequest,
   SuggestAgentInstructionsRequest,
   SuggestAgentInstructionsResponse,
@@ -75,6 +77,13 @@ export class AgentsClient extends BaseResourceClient<Agent> {
         body: JSON.stringify(data),
       },
     );
+  }
+
+  ask(id: string, data: AskAgentRequest): Promise<AskAgentResponse> {
+    return this.transport.requestData<AskAgentResponse>(`/agents/${id}/ask`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   }
 
   active(): Agent[] {

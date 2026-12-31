@@ -164,6 +164,12 @@ export type {
   SecurityPortalSection,
 } from "./fabric/services/account/account.js";
 export type {
+  AgentTestCompletedEvent,
+  AgentTestDeltaEvent,
+  AgentTestStatusEvent,
+  AgentTestStreamHandlers,
+  AgentTestStreamSubscription,
+  AgentTestSubscriptionParams,
   ConsoleUpdateEventName,
   RealtimeChannelLike,
   RealtimeClientFactory,
@@ -173,6 +179,12 @@ export type {
   WorkspaceUpdateListener,
   WorkspaceUpdatePayload,
 } from "./realtime.js";
+export type {
+  AgentTestSource,
+  AgentTestStatus,
+  AskAgentRequest,
+  AskAgentResponse,
+} from "./fabric/services/rest/dto/agent.js";
 export type {
   ConsoleNotificationPreferences,
   DateFormat,

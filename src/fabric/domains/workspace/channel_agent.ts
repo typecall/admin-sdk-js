@@ -24,6 +24,7 @@ export interface ChannelAgent {
   instructions_messages?: string | null;
   settings_voice: SettingsVoice;
   settings_messages: SettingsMessages;
+  sample_questions: string[];
   created_at: string;
   updated_at: string;
   deleted_at?: string | null;

@@ -6,7 +6,7 @@ import type { Handle } from "../../common/handle.js";
 import type { Hostname } from "../../common/hostname.js";
 import type { LanguageCode } from "../../common/language.js";
 
-export type AgentRole = "Analyst" | "Operator" | "Supervisor";
+export type AgentRole = "Analyst" | "Operator" | "Coach";
 
 export type AgentResponseStyle = "Direct" | "Warm" | "Formal";
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const AgentRoleSchema = z.enum(["Analyst", "Operator", "Supervisor"]);
+export const AgentRoleSchema = z.enum(["Analyst", "Coach", "Operator"]);
 
 export const AgentResponseStyleSchema = z.enum(["Direct", "Warm", "Formal"]);
 
@@ -42,3 +42,24 @@ export type SuggestAgentInstructionsRequest = z.infer<
 export interface SuggestAgentInstructionsResponse {
   suggested_instructions: string;
 }
+
+export const AskAgentRequestSchema = z.object({
+  question: z.string().min(1, "Question is required").max(4000),
+  conversation_id: z.string().uuid().nullable().optional(),
+  channel_id: z.string().uuid().nullable().optional(),
+});
+
+export type AskAgentRequest = z.infer<typeof AskAgentRequestSchema>;
+
+export interface AskAgentResponse {
+  conversation_id: string;
+  message_id: string;
+}
+
+export interface AgentTestSource {
+  id: string;
+  title: string;
+}
+
+export type AgentTestStatus =
+  "started" | "reasoning" | "tool_calling" | "streaming" | "failed";
